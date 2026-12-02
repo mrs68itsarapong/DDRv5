@@ -118,6 +118,8 @@ export interface SatisfactionRecord {
   syncedToSheets?: boolean;
 }
 
+export type MemberStatus = 'active' | 'pending_verify' | 'suspended';
+
 export interface MemberProfile {
   id: string;
   fullName: string;
@@ -126,6 +128,8 @@ export interface MemberProfile {
   phone: string;
   email: string;
   lineUserId?: string;
+  memberStatus: MemberStatus;
+  statusNote?: string;
   pdpaAccepted: boolean;
   twoFactorEnabled: boolean;
   knownDevices: KnownDevice[];
@@ -169,11 +173,34 @@ export interface SecurityAlert {
 export interface LineNotificationLog {
   id: string;
   recipient: string;
+  recipientLineId?: string;
   requestCode?: string;
-  category: 'status_change' | 'security_alert' | 'test';
+  category: 'status_change' | 'member_status' | 'security_alert' | 'test';
   message: string;
   deliveryMode: 'live_line_api' | 'simulated_gateway';
   timestamp: string;
+}
+
+export type SystemActivityCategory =
+  | 'auth_register'
+  | 'auth_login'
+  | 'auth_logout'
+  | 'member_status'
+  | 'request_create'
+  | 'request_status'
+  | 'admin_password'
+  | 'satisfaction'
+  | 'notification';
+
+export interface SystemActivityLog {
+  id: string;
+  timestamp: string;
+  category: SystemActivityCategory;
+  actorRole: 'member' | 'admin' | 'system';
+  actorIdentifier: string;
+  email?: string;
+  summary: string;
+  deviceLabel?: string;
 }
 
 export interface DailySummaryReport {

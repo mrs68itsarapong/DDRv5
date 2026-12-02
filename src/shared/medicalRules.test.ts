@@ -5,8 +5,10 @@ import {
   calculateRequestFeeAndEta,
   computeDailySummary,
   computeSatisfactionStats,
-  evaluateHealthAssessment,
+  getSatisfactionEmoji,
   maskNationalId,
+  MEMBER_STATUS_LABELS,
+  SATISFACTION_EMOJI_SCALE,
   validateMedicalRequestInput,
   validateThaiNationalId,
 } from './medicalRules';
@@ -131,40 +133,19 @@ test('validateMedicalRequestInput enforces standard files, mail address, and 4 p
   assert.equal(proxyValid.valid, true);
 });
 
-test('evaluateHealthAssessment classifies normal, moderate, and urgent levels with emoji and advice', () => {
-  const normal = evaluateHealthAssessment({
-    q1_symptom_urgency: 0,
-    q2_chronic_risk: 1,
-    q3_referral_schedule: 0,
-    q4_document_complexity: 0,
-    q5_mobility_proxy: 0,
-    q6_doc_readiness: 0,
-  });
-  assert.equal(normal.level, 'normal');
-  assert.equal(normal.emoji, '🟢');
-  assert.ok(normal.recommendations.length >= 3);
+test('getSatisfactionEmoji and MEMBER_STATUS_LABELS map all 1-5 emoji scores and member statuses', () => {
+  assert.equal(SATISFACTION_EMOJI_SCALE.length, 5);
+  assert.equal(getSatisfactionEmoji(1).emoji, '😠');
+  assert.equal(getSatisfactionEmoji(2).emoji, '😕');
+  assert.equal(getSatisfactionEmoji(3).emoji, '😐');
+  assert.equal(getSatisfactionEmoji(4).emoji, '😊');
+  assert.equal(getSatisfactionEmoji(5).emoji, '🤩');
+  assert.equal(getSatisfactionEmoji(0).score, 1);
+  assert.equal(getSatisfactionEmoji(99).score, 5);
 
-  const moderate = evaluateHealthAssessment({
-    q1_symptom_urgency: 2,
-    q2_chronic_risk: 1,
-    q3_referral_schedule: 2,
-    q4_document_complexity: 2,
-    q5_mobility_proxy: 1,
-    q6_doc_readiness: 1,
-  });
-  assert.equal(moderate.level, 'moderate');
-  assert.equal(moderate.emoji, '🟡');
-
-  const urgent = evaluateHealthAssessment({
-    q1_symptom_urgency: 3,
-    q2_chronic_risk: 3,
-    q3_referral_schedule: 3,
-    q4_document_complexity: 3,
-    q5_mobility_proxy: 3,
-    q6_doc_readiness: 3,
-  });
-  assert.equal(urgent.level, 'urgent');
-  assert.equal(urgent.emoji, '🔴');
+  assert.equal(MEMBER_STATUS_LABELS.active, 'ยืนยันสมาชิกแล้ว');
+  assert.equal(MEMBER_STATUS_LABELS.pending_verify, 'รอเจ้าหน้าที่ตรวจสอบ');
+  assert.equal(MEMBER_STATUS_LABELS.suspended, 'ระงับการใช้งานชั่วคราว');
 });
 
 test('computeDailySummary and computeSatisfactionStats aggregate accurately', () => {

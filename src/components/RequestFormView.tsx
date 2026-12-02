@@ -32,6 +32,7 @@ interface RequestFormViewProps {
   authToken: string | null;
   initialReasonId?: RequestReasonId;
   isOnline: boolean;
+  lineOaId?: string;
   onOfflineQueueChange: () => void;
   onSubmittedSuccess: (requestCode: string) => void;
 }
@@ -173,6 +174,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
   authToken,
   initialReasonId,
   isOnline,
+  lineOaId,
   onOfflineQueueChange,
   onSubmittedSuccess,
 }) => {
@@ -507,16 +509,19 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
 
             <div className="md:col-span-2">
               <label htmlFor="req-line-id" className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-                LINE User ID / LINE ID (สำหรับรับแจ้งเตือนอัตโนมัติเมื่อสถานะคำขอเปลี่ยนแปลง)
+                LINE User ID / LINE ID (สำหรับรับข้อความแจ้งเตือนตอบกลับจากเจ้าหน้าที่ รพ.พิจิตร)
               </label>
               <input
                 id="req-line-id"
                 type="text"
                 value={lineUserId}
                 onChange={(e) => setLineUserId(e.target.value)}
-                placeholder="ระบุ LINE ID หรือ LINE User ID (ถ้ามี)"
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-teal-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                placeholder="ระบุ LINE ID หรือ LINE User ID (หากเข้าสู่ระบบสมาชิกจะดึงให้อัตโนมัติ)"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#006837] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
+              <p className="mt-1 text-xs text-emerald-800 dark:text-emerald-300">
+                กรุณาแอด LINE รพ.พิจิตร ({lineOaId || '@pch_medrecords'}) เพื่อรับข้อความแจ้งเตือนเมื่อเจ้าหน้าที่อัปเดตสถานะคำขอ
+              </p>
             </div>
           </div>
         </section>

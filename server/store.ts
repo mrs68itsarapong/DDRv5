@@ -2,15 +2,20 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { hashPassword } from './cryptoAuth';
-import { calculateRequestFeeAndEta, maskNationalId } from '../src/shared/medicalRules';
+import {
+  calculateRequestFeeAndEta,
+  maskNationalId,
+  PHICHIT_HOSPITAL_INFO,
+} from '../src/shared/medicalRules';
 import type {
   AdminProfile,
-  HealthEvaluationResult,
   LineNotificationLog,
   MedicalRecordRequest,
   MemberProfile,
   SatisfactionRecord,
   SecurityAlert,
+  SystemActivityCategory,
+  SystemActivityLog,
   UploadedAttachment,
 } from '../src/shared/types';
 
@@ -26,10 +31,12 @@ export interface AppStoreState {
   members: StoredMember[];
   admins: StoredAdmin[];
   requests: MedicalRecordRequest[];
-  evaluations: HealthEvaluationResult[];
   satisfaction: SatisfactionRecord[];
   lineLogs: LineNotificationLog[];
   securityAlerts: SecurityAlert[];
+  activityLogs: SystemActivityLog[];
+  linkedOwnerEmail: string;
+  lineOaId: string;
 }
 
 const DATA_DIR = process.env.VERCEL
@@ -52,42 +59,42 @@ function createSeedAdmins(): StoredAdmin[] {
       username: 'admin01',
       fullName: 'พว.กัญญา พนม (หัวหน้างานเวชระเบียน)',
       roleTitle: 'หัวหน้าผู้ดูแลระบบ (Super Admin)',
-      department: 'กลุ่มงานเวชระเบียนและสถิติ',
+      department: 'กลุ่มงานเวชระเบียนและสถิติ โรงพยาบาลพิจิตร',
     },
     {
       id: 'admin02',
       username: 'admin02',
       fullName: 'นายธนากร ศรีสุข',
       roleTitle: 'เจ้าหน้าที่ตรวจสอบคำร้อง 1',
-      department: 'หน่วยบริการขอประวัติผู้ป่วยนอก',
+      department: 'หน่วยบริการขอประวัติผู้ป่วยนอก รพ.พิจิตร',
     },
     {
       id: 'admin03',
       username: 'admin03',
       fullName: 'นางสาวณัฐธิดา วงศ์คำ',
       roleTitle: 'เจ้าหน้าที่ตรวจสอบคำร้อง 2',
-      department: 'หน่วยบริการขอประวัติผู้ป่วยใน',
+      department: 'หน่วยบริการขอประวัติผู้ป่วยใน รพ.พิจิตร',
     },
     {
       id: 'admin04',
       username: 'admin04',
       fullName: 'นายพิชัย รัตนมณี',
       roleTitle: 'เจ้าหน้าที่จัดทำสำเนาเวชระเบียน',
-      department: 'งานจัดเก็บและสแกนเวชระเบียน',
+      department: 'งานจัดเก็บและสแกนเวชระเบียน รพ.พิจิตร',
     },
     {
       id: 'admin05',
       username: 'admin05',
       fullName: 'นางสาวสุภาวดี แก้วใส',
       roleTitle: 'เจ้าหน้าที่การเงินและไปรษณีย์',
-      department: 'งานจัดส่งเอกสารและค่าธรรมเนียม',
+      department: 'งานจัดส่งเอกสารและค่าธรรมเนียม รพ.พิจิตร',
     },
     {
       id: 'admin06',
       username: 'admin06',
       fullName: 'นายวรพล อินทร์ทอง',
-      roleTitle: 'เจ้าหน้าที่คุณภาพและความปลอดภัย PDCA',
-      department: 'ศูนย์คุณภาพและคุ้มครองข้อมูลส่วนบุคคล',
+      roleTitle: 'เจ้าหน้าที่คุณภาพและความปลอดภัยข้อมูล',
+      department: 'ศูนย์คุณภาพและคุ้มครองข้อมูลส่วนบุคคล รพ.พิจิตร',
     },
   ];
 
@@ -101,16 +108,53 @@ function createSeedAdmins(): StoredAdmin[] {
       fullName: r.fullName,
       roleTitle: r.roleTitle,
       department: r.department,
-      email: `${r.username}@pch-records.local`,
-      phone: `08900000${slotNum}`,
-      lineId: `@pch_${r.username}`,
+      email: `${r.username}@pch.moph.local`,
+      phone: `0566112${slotNum}`,
+      lineId: PHICHIT_HOSPITAL_INFO.defaultLineOaId,
       avatarUrl: '/src/assets/images/officer_avatar_portrait_1796199182323.jpg',
-      twoFactorEnabled: true,
+      twoFactorEnabled: false,
       knownDevices: [],
       updatedAt: now,
       passwordHash: hashPassword(initialPass),
     };
   });
+}
+
+function createSeedMembers(nowIso: string): StoredMember[] {
+  return [
+    {
+      id: 'MEM-SEED-01',
+      fullName: 'สมชาย วัฒนากูล',
+      nationalId: '1101700207013',
+      maskedNationalId: maskNationalId('1101700207013'),
+      phone: '0812345678',
+      email: 'somchai.w@example.com',
+      lineUserId: 'U_somchai_01',
+      memberStatus: 'active',
+      statusNote: 'ยืนยันตัวตนเรียบร้อย พร้อมรับแจ้งเตือนทาง LINE',
+      pdpaAccepted: true,
+      twoFactorEnabled: false,
+      knownDevices: [],
+      createdAt: nowIso,
+      passwordHash: hashPassword('Member01!2026'),
+    },
+    {
+      id: 'MEM-SEED-02',
+      fullName: 'สุดารัตน์ มณีโชติ',
+      nationalId: '3660100123451',
+      maskedNationalId: maskNationalId('3660100123451'),
+      phone: '0898765432',
+      email: 'sudarat.m@example.com',
+      lineUserId: 'U_sudarat_02',
+      memberStatus: 'pending_verify',
+      statusNote: 'ลงทะเบียนใหม่ รอเจ้าหน้าที่ตรวจสอบเลขบัตรประชาชน',
+      pdpaAccepted: true,
+      twoFactorEnabled: false,
+      knownDevices: [],
+      createdAt: nowIso,
+      passwordHash: hashPassword('Member02!2026'),
+    },
+  ];
 }
 
 function createInitialState(): AppStoreState {
@@ -121,10 +165,13 @@ function createInitialState(): AppStoreState {
   const etaLife = calculateRequestFeeAndEta('life_insurance', today);
   const etaInsurance = calculateRequestFeeAndEta('insurance_submit', today);
 
+  const members = createSeedMembers(todayIso);
+
   const requests: MedicalRecordRequest[] = [
     {
       id: 'req-seed-1',
       requestCode: 'MR-2026-0001',
+      memberId: 'MEM-SEED-01',
       applicantName: 'สมชาย วัฒนากูล',
       nationalId: '1101700207013',
       maskedNationalId: maskNationalId('1101700207013'),
@@ -144,9 +191,9 @@ function createInitialState(): AppStoreState {
         idCardCopyFile: SAMPLE_ATTACHMENT,
       },
       status: 'ready',
-      adminNote: 'จัดทำสำเนาเรียบร้อย ติดต่อรับได้ที่ช่องบริการเวชระเบียน 2',
+      adminNote: 'จัดทำสำเนาเรียบร้อย ติดต่อรับได้ที่ช่องบริการเวชระเบียน อาคารผู้ป่วยนอก รพ.พิจิตร',
       history: [
-        { status: 'submitted', timestamp: todayIso, note: 'ผู้ยื่นส่งคำร้องผ่านระบบออนไลน์', updatedBy: 'ระบบอัตโนมัติ' },
+        { status: 'submitted', timestamp: todayIso, note: 'ผู้ยื่นส่งคำร้องผ่านระบบออนไลน์ รพ.พิจิตร', updatedBy: 'ระบบอัตโนมัติ' },
         { status: 'verifying', timestamp: todayIso, note: 'ตรวจสอบเอกสารครบถ้วน', updatedBy: 'admin02' },
         { status: 'preparing', timestamp: todayIso, note: 'กำลังจัดทำสำเนาเวชระเบียน', updatedBy: 'admin04' },
         { status: 'ready', timestamp: todayIso, note: 'เอกสารพร้อมให้ติดต่อรับแล้ว', updatedBy: 'admin01' },
@@ -158,19 +205,21 @@ function createInitialState(): AppStoreState {
     {
       id: 'req-seed-2',
       requestCode: 'MR-2026-0002',
+      memberId: 'MEM-SEED-02',
       applicantName: 'สุดารัตน์ มณีโชติ',
-      nationalId: '1101700207013',
-      maskedNationalId: maskNationalId('1101700207013'),
+      nationalId: '3660100123451',
+      maskedNationalId: maskNationalId('3660100123451'),
       phone: '0898765432',
       email: 'sudarat.m@example.com',
+      lineUserId: 'U_sudarat_02',
       reasonId: 'life_insurance',
       reasonLabel: etaLife.reasonLabel,
       feeBaht: etaLife.feeBaht,
       businessDays: etaLife.businessDays,
       estimatedReadyDate: etaLife.estimatedReadyDate,
       deliveryMethod: 'mail',
-      postalAddress: '142/8 หมู่ 4 ตำบลในเมือง อำเภอเมือง จังหวัดเพชรบูรณ์',
-      postalCode: '67000',
+      postalAddress: '142/8 หมู่ 4 ตำบลในเมือง อำเภอเมืองพิจิตร จังหวัดพิจิตร',
+      postalCode: '66000',
       isProxy: true,
       proxyName: 'กิตติพงษ์ มณีโชติ',
       proxyNationalId: '1101700207013',
@@ -209,8 +258,8 @@ function createInitialState(): AppStoreState {
       businessDays: etaInsurance.businessDays,
       estimatedReadyDate: etaInsurance.estimatedReadyDate,
       deliveryMethod: 'mail',
-      postalAddress: '88 ถนนสระบุรี-หล่มสัก อำเภอเมือง จังหวัดเพชรบูรณ์',
-      postalCode: '67000',
+      postalAddress: '88 ถนนบุษบา ตำบลในเมือง อำเภอเมืองพิจิตร จังหวัดพิจิตร',
+      postalCode: '66000',
       isProxy: false,
       attachments: {
         requestFormFile: SAMPLE_ATTACHMENT,
@@ -229,61 +278,6 @@ function createInitialState(): AppStoreState {
     },
   ];
 
-  const evaluations: HealthEvaluationResult[] = [
-    {
-      id: 'eval-seed-1',
-      respondentName: 'สมชาย วัฒนากูล',
-      nationalIdMasked: maskNationalId('1101700207013'),
-      answers: {
-        q1_symptom_urgency: 0,
-        q2_chronic_risk: 1,
-        q3_referral_schedule: 2,
-        q4_document_complexity: 0,
-        q5_mobility_proxy: 0,
-        q6_doc_readiness: 0,
-      },
-      totalScore: 3,
-      maxScore: 18,
-      level: 'normal',
-      emoji: '🟢',
-      title: 'พร้อมยื่นคำร้องระดับมาตรฐาน (ความเร่งด่วนปกติ)',
-      summary: 'สภาพอาการและเอกสารเบื้องต้นอยู่ในเกณฑ์ปกติ สามารถยื่นคำขอประวัติการรักษาตามรอบระยะเวลาทำการมาตรฐาน 3 วันทำการได้อย่างราบรื่น',
-      recommendations: [
-        'ดาวน์โหลดและกรอกใบคำร้องขอประวัติการรักษา + หนังสือยินยอมให้ครบถ้วนก่อนแนบไฟล์',
-        'บันทึกเลขที่คำขอเพื่อติดตามสถานะแบบเรียลไทม์',
-      ],
-      suggestedReasonId: 'treatment',
-      createdAt: todayIso,
-      syncedToSheets: true,
-    },
-    {
-      id: 'eval-seed-2',
-      respondentName: 'สุดารัตน์ มณีโชติ',
-      nationalIdMasked: maskNationalId('1101700207013'),
-      answers: {
-        q1_symptom_urgency: 2,
-        q2_chronic_risk: 1,
-        q3_referral_schedule: 2,
-        q4_document_complexity: 2,
-        q5_mobility_proxy: 3,
-        q6_doc_readiness: 1,
-      },
-      totalScore: 11,
-      maxScore: 18,
-      level: 'moderate',
-      emoji: '🟡',
-      title: 'ความเร่งด่วนปานกลาง — ควรเตรียมเอกสารล่วงหน้าและติดตามสถานะ',
-      summary: 'มีนัดหมายสำคัญและต้องมอบอำนาจผู้มารับแทน แนะนำให้เตรียมเอกสารมอบอำนาจให้ครบทั้ง 4 รายการ',
-      recommendations: [
-        'แนบเอกสารประกอบการมอบอำนาจครบ 4 รายการ',
-        'เปิดรับแจ้งเตือนผ่าน LINE เพื่อทราบความคืบหน้าทันที',
-      ],
-      suggestedReasonId: 'life_insurance',
-      createdAt: todayIso,
-      syncedToSheets: true,
-    },
-  ];
-
   const satisfaction: SatisfactionRecord[] = [
     {
       id: 'sat-1',
@@ -293,7 +287,7 @@ function createInitialState(): AppStoreState {
       clarity: 5,
       securityTrust: 5,
       overall: 5,
-      comment: 'ขั้นตอนชัดเจนมาก มีลิงก์ให้ดาวน์โหลดแบบฟอร์มครบในหน้าเดียว',
+      comment: 'ขั้นตอนชัดเจนมาก มีลิงก์ให้ดาวน์โหลดแบบฟอร์ม รพ.พิจิตร ครบในหน้าเดียว',
       createdAt: todayIso,
       syncedToSheets: true,
     },
@@ -305,7 +299,7 @@ function createInitialState(): AppStoreState {
       clarity: 5,
       securityTrust: 5,
       overall: 5,
-      comment: 'ระบบแจ้งเตือนผ่าน LINE และติดตามสถานะเรียลไทม์สะดวก ไม่ต้องโทรถามซ้ำ',
+      comment: 'ระบบแจ้งเตือนตอบกลับทาง LINE และติดตามสถานะเรียลไทม์สะดวก ไม่ต้องโทรถามซ้ำ',
       createdAt: todayIso,
       syncedToSheets: true,
     },
@@ -329,7 +323,7 @@ function createInitialState(): AppStoreState {
       clarity: 4,
       securityTrust: 5,
       overall: 5,
-      comment: 'มีระบบยืนยันตัวตน 2 ชั้นและแจ้งเตือนอุปกรณ์ใหม่ รู้สึกมั่นใจเรื่อง PDPA',
+      comment: 'สแกน QR Code แอด LINE รพ.พิจิตร แล้วเช็กสถานะได้ทันที รู้สึกมั่นใจเรื่อง PDPA',
       createdAt: todayIso,
       syncedToSheets: true,
     },
@@ -339,22 +333,48 @@ function createInitialState(): AppStoreState {
     {
       id: 'LINE-SEED-01',
       recipient: 'สมชาย วัฒนากูล',
+      recipientLineId: 'U_somchai_01',
       requestCode: 'MR-2026-0001',
       category: 'status_change',
-      message: '[แจ้งเตือนสถานะคำขอ MR-2026-0001] สถานะเปลี่ยนเป็น: พร้อมรับเอกสาร — ติดต่อรับได้ที่ช่องบริการเวชระเบียน 2',
+      message: '[แจ้งเตือนสถานะคำขอ MR-2026-0001] สถานะเปลี่ยนเป็น: พร้อมรับเอกสาร — ติดต่อรับได้ที่ช่องบริการเวชระเบียน รพ.พิจิตร',
       deliveryMode: 'simulated_gateway',
       timestamp: todayIso,
     },
   ];
 
+  const activityLogs: SystemActivityLog[] = [
+    {
+      id: 'ACT-SEED-01',
+      timestamp: todayIso,
+      category: 'notification',
+      actorRole: 'admin',
+      actorIdentifier: 'admin01',
+      email: PHICHIT_HOSPITAL_INFO.defaultLinkedEmail,
+      summary: 'แจ้งเตือนสถานะคำขอ MR-2026-0001 ทาง LINE ไปยัง สมชาย วัฒนากูล (พร้อมรับเอกสาร)',
+      deviceLabel: 'ระบบงานเวชระเบียน รพ.พิจิตร',
+    },
+    {
+      id: 'ACT-SEED-02',
+      timestamp: todayIso,
+      category: 'auth_register',
+      actorRole: 'member',
+      actorIdentifier: 'MEM-SEED-01',
+      email: 'somchai.w@example.com',
+      summary: 'สมัครสมาชิกใหม่: สมชาย วัฒนากูล (ผูก LINE: U_somchai_01)',
+      deviceLabel: 'ระบบลงทะเบียนสมาชิก',
+    },
+  ];
+
   return {
-    members: [],
+    members,
     admins: createSeedAdmins(),
     requests,
-    evaluations,
     satisfaction,
     lineLogs,
     securityAlerts: [],
+    activityLogs,
+    linkedOwnerEmail: PHICHIT_HOSPITAL_INFO.defaultLinkedEmail,
+    lineOaId: PHICHIT_HOSPITAL_INFO.defaultLineOaId,
   };
 }
 
@@ -362,6 +382,32 @@ let cachedState: AppStoreState | null = null;
 
 function ensureDirectories() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
+}
+
+export function appendActivityLog(
+  state: AppStoreState,
+  entry: {
+    category: SystemActivityCategory;
+    actorRole: 'member' | 'admin' | 'system';
+    actorIdentifier: string;
+    email?: string;
+    summary: string;
+    deviceLabel?: string;
+  }
+): SystemActivityLog {
+  const item: SystemActivityLog = {
+    id: `ACT-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+    timestamp: new Date().toISOString(),
+    ...entry,
+  };
+  if (!Array.isArray(state.activityLogs)) {
+    state.activityLogs = [];
+  }
+  state.activityLogs.unshift(item);
+  if (state.activityLogs.length > 500) {
+    state.activityLogs = state.activityLogs.slice(0, 500);
+  }
+  return item;
 }
 
 export function loadStore(): AppStoreState {
@@ -373,6 +419,29 @@ export function loadStore(): AppStoreState {
       const parsed = JSON.parse(raw) as AppStoreState;
       if (!parsed.admins || parsed.admins.length !== 6) {
         parsed.admins = createSeedAdmins();
+      } else {
+        // Ensure admin 2FA stays disabled per current specification
+        parsed.admins.forEach((a) => {
+          a.twoFactorEnabled = false;
+        });
+      }
+      if (!Array.isArray(parsed.members)) {
+        parsed.members = createSeedMembers(new Date().toISOString());
+      } else {
+        parsed.members.forEach((m) => {
+          if (!m.memberStatus) m.memberStatus = 'active';
+        });
+      }
+      if (!Array.isArray(parsed.activityLogs)) parsed.activityLogs = [];
+      if (!Array.isArray(parsed.lineLogs)) parsed.lineLogs = [];
+      if (!Array.isArray(parsed.securityAlerts)) parsed.securityAlerts = [];
+      if (!Array.isArray(parsed.satisfaction)) parsed.satisfaction = [];
+      if (!Array.isArray(parsed.requests)) parsed.requests = [];
+      if (!parsed.linkedOwnerEmail) {
+        parsed.linkedOwnerEmail = PHICHIT_HOSPITAL_INFO.defaultLinkedEmail;
+      }
+      if (!parsed.lineOaId) {
+        parsed.lineOaId = PHICHIT_HOSPITAL_INFO.defaultLineOaId;
       }
       cachedState = parsed;
       return cachedState;

@@ -9,10 +9,10 @@ import { RealtimeTrackerView } from './components/RealtimeTrackerView';
 import { RequestFormView } from './components/RequestFormView';
 import { useOnlineStatus } from './hooks/usePWA';
 import { googleSignIn, googleSignOut, initGoogleAuth } from './services/googleAuth';
+import { PHICHIT_HOSPITAL_INFO } from './shared/medicalRules';
 import type {
   AdminProfile,
   MemberProfile,
-  RequestReasonId,
   SecurityAlert,
 } from './shared/types';
 import { flushOfflineQueue, getOfflineQueue } from './utils/offlineQueue';
@@ -45,6 +45,7 @@ export default function App() {
   const isOnline = useOnlineStatus();
   const [pendingOfflineCount, setPendingOfflineCount] = useState<number>(() => getOfflineQueue().length);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [lineOaId, setLineOaId] = useState<string>(PHICHIT_HOSPITAL_INFO.defaultLineOaId);
 
   // Auth tokens kept strictly in React memory (never localStorage/sessionStorage)
   const [memberToken, setMemberToken] = useState<string | null>(null);
@@ -61,8 +62,20 @@ export default function App() {
   const [googleAuthLoading, setGoogleAuthLoading] = useState(false);
   const [googleAuthError, setGoogleAuthError] = useState<string | null>(null);
 
-  const [prefilledReasonId, setPrefilledReasonId] = useState<RequestReasonId | undefined>(undefined);
   const [trackerInitialQuery, setTrackerInitialQuery] = useState<string>('');
+
+  const loadPublicConfig = useCallback(() => {
+    fetch('/api/public/config')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { lineOaId?: string } | null) => {
+        if (d?.lineOaId) setLineOaId(d.lineOaId);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    loadPublicConfig();
+  }, [loadPublicConfig]);
 
   useEffect(() => {
     const unsubscribe = initGoogleAuth(
@@ -79,7 +92,6 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
-  // Sync Dark Mode class on <html>
   useEffect(() => {
     const root = document.documentElement;
     if (darkMode) {
@@ -94,7 +106,6 @@ export default function App() {
     }
   }, [darkMode]);
 
-  // Sync Font Scale on <html>
   useEffect(() => {
     document.documentElement.style.fontSize = FONT_PX_MAP[fontScale];
     try {
@@ -117,7 +128,6 @@ export default function App() {
     }
   }, [memberToken]);
 
-  // Automatically flush offline queue when connectivity returns
   useEffect(() => {
     if (isOnline && pendingOfflineCount > 0) {
       void handleSyncOfflineQueue();
@@ -184,6 +194,7 @@ export default function App() {
         onSyncOffline={() => void handleSyncOfflineQueue()}
         currentMemberName={currentMember?.fullName}
         currentAdminUsername={currentAdmin?.username}
+        onMemberLogout={() => void handleMemberLogout()}
       />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
@@ -196,14 +207,14 @@ export default function App() {
           </div>
         )}
 
-        {activeView === 'home' && <HomeOverview onNavigate={setActiveView} />}
+        {activeView === 'home' && <HomeOverview onNavigate={setActiveView} lineOaId={lineOaId} />}
 
         {activeView === 'request' && (
           <RequestFormView
             currentMember={currentMember}
             authToken={memberToken}
-            initialReasonId={prefilledReasonId}
             isOnline={isOnline}
+            lineOaId={lineOaId}
             onOfflineQueueChange={refreshOfflineCount}
             onSubmittedSuccess={(requestCode) => {
               setTrackerInitialQuery(requestCode);
@@ -212,16 +223,12 @@ export default function App() {
           />
         )}
 
-        {activeView === 'evaluate' && (
+        {activeView === 'satisfaction' && (
           <EvaluationAndDashboardView
             currentMember={currentMember}
             authToken={memberToken}
             isOnline={isOnline}
             onOfflineQueueChange={refreshOfflineCount}
-            onStartRequestWithReason={(reasonId) => {
-              setPrefilledReasonId(reasonId);
-              setActiveView('request');
-            }}
           />
         )}
 
@@ -234,6 +241,7 @@ export default function App() {
             currentMember={currentMember}
             authToken={memberToken}
             securityAlerts={memberAlerts}
+            lineOaId={lineOaId}
             onAuthenticated={(token, member, alerts) => {
               setMemberToken(token);
               setCurrentMember(member);
@@ -265,34 +273,49 @@ export default function App() {
             }}
             onAdminLogout={() => void handleAdminLogout()}
             onAdminProfileUpdated={(updated) => setCurrentAdmin(updated)}
+            onConfigUpdated={loadPublicConfig}
           />
         )}
       </main>
 
-      <footer className="no-print border-t border-slate-200 bg-white py-6 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
+      <footer className="no-print border-t border-emerald-200/80 bg-white py-6 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
           <p>
-            ศูนย์บริการขอประวัติการรักษาและประเมินสุขภาพออนไลน์ · มาตรฐาน PDPA และ PDCA
+            {PHICHIT_HOSPITAL_INFO.name} · {PHICHIT_HOSPITAL_INFO.subDepartment} · มาตรฐาน PDPA
           </p>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <button
               type="button"
               onClick={() => setActiveView('request')}
-              className="hover:text-slate-900 dark:hover:text-white"
+              className="hover:text-[#006837] dark:hover:text-white"
             >
               ยื่นคำร้อง
             </button>
             <button
               type="button"
+              onClick={() => setActiveView('satisfaction')}
+              className="hover:text-[#006837] dark:hover:text-white"
+            >
+              ความพึงพอใจ (Emoji)
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveView('track')}
-              className="hover:text-slate-900 dark:hover:text-white"
+              className="hover:text-[#006837] dark:hover:text-white"
             >
               ติดตามสถานะ
             </button>
             <button
               type="button"
+              onClick={() => setActiveView('member')}
+              className="hover:text-[#006837] dark:hover:text-white"
+            >
+              {currentMember ? 'บัญชีสมาชิก / ออกจากระบบ' : 'เข้าสู่ระบบ / สมัครสมาชิก'}
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveView('admin')}
-              className="hover:text-slate-900 dark:hover:text-white"
+              className="hover:text-[#006837] dark:hover:text-white"
             >
               สำหรับผู้ดูแลระบบ
             </button>

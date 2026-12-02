@@ -4,16 +4,17 @@ import type { LineNotificationLog } from '../src/shared/types';
 export async function dispatchLineNotification(params: {
   recipient: string;
   requestCode?: string;
-  category: 'status_change' | 'security_alert' | 'test';
+  category: 'status_change' | 'member_status' | 'security_alert' | 'test';
   message: string;
   lineUserId?: string;
 }): Promise<LineNotificationLog> {
   const channelToken = process.env.LINE_CHANNEL_ACCESS_TOKEN;
   const notifyToken = process.env.LINE_NOTIFY_TOKEN;
+  const cleanLineId = params.lineUserId?.trim() || undefined;
   let deliveryMode: 'live_line_api' | 'simulated_gateway' = 'simulated_gateway';
 
   try {
-    if (channelToken && params.lineUserId) {
+    if (channelToken && cleanLineId) {
       const res = await fetch('https://api.line.me/v2/bot/message/push', {
         method: 'POST',
         headers: {
@@ -21,7 +22,7 @@ export async function dispatchLineNotification(params: {
           Authorization: `Bearer ${channelToken}`,
         },
         body: JSON.stringify({
-          to: params.lineUserId,
+          to: cleanLineId,
           messages: [{ type: 'text', text: params.message }],
         }),
       });
@@ -48,6 +49,7 @@ export async function dispatchLineNotification(params: {
   return {
     id: `LINE-${crypto.randomUUID().slice(0, 8)}`,
     recipient: params.recipient,
+    recipientLineId: cleanLineId,
     requestCode: params.requestCode,
     category: params.category,
     message: params.message,

@@ -71,7 +71,7 @@ export function exportFullWorkbookForGoogleSheets(
   previewRows: Record<string, (string | number | boolean)[][]>
 ): void {
   const wb = XLSX.utils.book_new();
-  const tabOrder = ['Members', 'Evaluations', 'Requests', 'Satisfaction'];
+  const tabOrder = ['Members', 'Requests', 'Satisfaction', 'AuthAndSystemLogs', 'Notifications'];
 
   for (const tabName of tabOrder) {
     const rows = previewRows[tabName];

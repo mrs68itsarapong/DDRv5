@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   CloudUpload,
   Download,
+  LogOut,
   Menu,
   Moon,
   Sun,
@@ -13,7 +14,7 @@ import {
 } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWA';
 
-export type AppView = 'home' | 'request' | 'evaluate' | 'track' | 'admin' | 'member';
+export type AppView = 'home' | 'request' | 'satisfaction' | 'track' | 'admin' | 'member';
 export type FontScaleLevel = 'sm' | 'base' | 'lg' | 'xl';
 
 interface HeaderBarProps {
@@ -28,12 +29,13 @@ interface HeaderBarProps {
   onSyncOffline: () => void;
   currentMemberName?: string | null;
   currentAdminUsername?: string | null;
+  onMemberLogout?: () => void;
 }
 
 const NAV_ITEMS: Array<{ id: AppView; label: string }> = [
   { id: 'home', label: 'หน้าหลัก' },
   { id: 'request', label: 'ยื่นคำร้อง' },
-  { id: 'evaluate', label: 'ประเมินผลและสถิติ' },
+  { id: 'satisfaction', label: 'ความพึงพอใจ' },
   { id: 'track', label: 'ติดตามสถานะ' },
   { id: 'admin', label: 'ผู้ดูแลระบบ' },
 ];
@@ -57,6 +59,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   onSyncOffline,
   currentMemberName,
   currentAdminUsername,
+  onMemberLogout,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showIosInstallModal, setShowIosInstallModal] = useState(false);
@@ -69,16 +72,34 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
   return (
     <>
+      {/* Phichit Hospital Official MOPH Top Strip */}
+      <div className="no-print bg-[#006837] text-white border-b-2 border-amber-500">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs sm:px-6">
+          <p className="font-medium tracking-wide">
+            โรงพยาบาลพิจิตร · กลุ่มงานเวชระเบียนและสถิติ (Phichit Hospital)
+          </p>
+          <p className="hidden sm:block text-emerald-100">
+            วันจันทร์–ศุกร์ 08.30–16.30 น. · โทร. 056-611-230
+          </p>
+        </div>
+      </div>
+
       {/* Strict 3-Zone Top Bar */}
-      <header className="no-print sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950/95">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 py-3 sm:px-6">
+      <header className="no-print sticky top-0 z-40 border-b border-emerald-200/80 bg-white/95 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950/95">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-3 sm:px-6">
           {/* Zone 1: Single-line Brand Wordmark */}
           <button
             type="button"
             onClick={() => handleNavClick('home')}
-            className="text-left text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-600 sm:text-lg"
+            className="flex items-center gap-2.5 text-left text-base font-bold tracking-tight text-emerald-950 dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 sm:text-lg"
           >
-            ศูนย์ขอประวัติการรักษา
+            <span
+              aria-hidden="true"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#006837] text-sm font-bold text-white shadow-xs"
+            >
+              พจ
+            </span>
+            <span>รพ.พิจิตร · ขอประวัติการรักษา</span>
           </button>
 
           {/* Zone 2: 5 Clean Single-Line Nav Links */}
@@ -94,10 +115,10 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                   type="button"
                   onClick={() => handleNavClick(item.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-600 ${
+                  className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 ${
                     active
-                      ? 'border-teal-700 text-teal-800 font-semibold dark:border-teal-400 dark:text-teal-300'
-                      : 'border-transparent hover:text-slate-900 dark:hover:text-white'
+                      ? 'border-[#006837] text-[#006837] font-semibold dark:border-emerald-400 dark:text-emerald-300'
+                      : 'border-transparent hover:text-emerald-900 dark:hover:text-white'
                   }`}
                 >
                   {item.label}
@@ -106,25 +127,41 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             })}
           </nav>
 
-          {/* Zone 3: 1 Primary Action + Mobile Menu Trigger */}
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => handleNavClick('member')}
-              className="hidden sm:inline-flex items-center gap-2 rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-teal-800 whitespace-nowrap shrink-0 dark:bg-teal-600 dark:hover:bg-teal-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
-            >
-              {currentMemberName ? (
-                <>
+          {/* Zone 3: Member Access / Logout + Mobile Menu Trigger */}
+          <div className="flex items-center gap-2 shrink-0">
+            {currentMemberName ? (
+              <div className="hidden sm:flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleNavClick('member')}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#006837] px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-800 whitespace-nowrap shrink-0 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                >
                   <UserCheck className="h-4 w-4" aria-hidden="true" />
-                  <span className="max-w-[140px] truncate">{currentMemberName}</span>
-                </>
-              ) : (
-                <>
-                  <UserPlus className="h-4 w-4" aria-hidden="true" />
-                  <span>เข้าสู่ระบบสมาชิก</span>
-                </>
-              )}
-            </button>
+                  <span className="max-w-[130px] truncate">{currentMemberName}</span>
+                </button>
+                {onMemberLogout && (
+                  <button
+                    type="button"
+                    onClick={onMemberLogout}
+                    title="ออกจากระบบสมาชิก"
+                    aria-label="ออกจากระบบสมาชิก"
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300"
+                  >
+                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>ออก</span>
+                  </button>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleNavClick('member')}
+                className="hidden sm:inline-flex items-center gap-2 rounded-lg bg-[#006837] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-800 whitespace-nowrap shrink-0 dark:bg-emerald-600 dark:hover:bg-emerald-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+              >
+                <UserPlus className="h-4 w-4" aria-hidden="true" />
+                <span>เข้าสู่ระบบ / สมัครสมาชิก</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -151,7 +188,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                     onClick={() => handleNavClick(item.id)}
                     className={`flex min-h-[44px] items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
                       active
-                        ? 'bg-teal-50 text-teal-900 dark:bg-teal-950/60 dark:text-teal-200'
+                        ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200'
                         : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
                     }`}
                   >
@@ -162,23 +199,41 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               <button
                 type="button"
                 onClick={() => handleNavClick('member')}
-                className="mt-2 flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 dark:bg-teal-600"
+                className="mt-2 flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#006837] px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 dark:bg-emerald-600"
               >
                 <UserPlus className="h-4 w-4" aria-hidden="true" />
                 <span>{currentMemberName ? `บัญชีสมาชิก: ${currentMemberName}` : 'เข้าสู่ระบบ / สมัครสมาชิก'}</span>
               </button>
+              {currentMemberName && onMemberLogout && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onMemberLogout();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="mt-1 flex min-h-[42px] items-center justify-center gap-2 rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  <span>ออกจากระบบสมาชิก</span>
+                </button>
+              )}
+              {currentAdminUsername && (
+                <p className="mt-2 text-center font-mono text-xs text-emerald-700 dark:text-emerald-300">
+                  ผู้ดูแลที่ใช้งานอยู่: {currentAdminUsername}
+                </p>
+              )}
             </nav>
           </div>
         )}
       </header>
 
       {/* Non-Sticky Accessibility & Connectivity Workspace Toolbar */}
-      <div className="no-print border-b border-slate-200/80 bg-slate-100/70 dark:border-slate-800/80 dark:bg-slate-900/60">
+      <div className="no-print border-b border-emerald-100 bg-emerald-50/50 dark:border-slate-800/80 dark:bg-slate-900/60">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
           <div className="flex flex-wrap items-center gap-3">
             {/* Font Size Control */}
             <div className="flex items-center gap-1.5" role="group" aria-label="ปรับขนาดตัวอักษร">
-              <Type className="h-4 w-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+              <Type className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
               <span className="hidden text-xs text-slate-600 dark:text-slate-300 sm:inline">
                 ขนาดตัวอักษร
               </span>
@@ -195,7 +250,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                       onClick={() => onChangeFontScale(item.id)}
                       className={`min-h-[32px] min-w-[34px] rounded-md px-2 text-xs font-semibold transition-colors ${
                         selected
-                          ? 'bg-teal-700 text-white dark:bg-teal-600'
+                          ? 'bg-[#006837] text-white dark:bg-emerald-600'
                           : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                       }`}
                     >
@@ -228,7 +283,6 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Offline Status / Pending Queue */}
             {!isOnline && (
               <div className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1 text-xs font-medium text-white">
                 <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
@@ -250,12 +304,11 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               </button>
             )}
 
-            {/* PWA Install Button */}
             {!isInstalled && isInstallable && (
               <button
                 type="button"
                 onClick={() => void install()}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-teal-700/30 bg-teal-50 px-3 py-1 text-xs font-medium text-teal-800 hover:bg-teal-100 dark:border-teal-600/40 dark:bg-teal-950/60 dark:text-teal-200 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-emerald-700/30 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 dark:border-emerald-600/40 dark:bg-emerald-950/60 dark:text-emerald-200 whitespace-nowrap shrink-0"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>ติดตั้งแอปบนอุปกรณ์</span>
@@ -295,7 +348,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             <button
               type="button"
               onClick={() => setShowIosInstallModal(false)}
-              className="mt-4 w-full rounded-lg bg-teal-700 py-2.5 text-sm font-medium text-white hover:bg-teal-800 dark:bg-teal-600"
+              className="mt-4 w-full rounded-lg bg-[#006837] py-2.5 text-sm font-medium text-white hover:bg-emerald-800 dark:bg-emerald-600"
             >
               ปิดหน้าต่าง
             </button>

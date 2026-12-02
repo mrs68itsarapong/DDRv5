@@ -1,47 +1,58 @@
 import React, { useState } from 'react';
 import {
-  Activity,
   ArrowRight,
   Download,
   FileSpreadsheet,
   FileText,
   Search,
-  ShieldCheck,
+  Smile,
+  UserCheck,
 } from 'lucide-react';
-import { DOWNLOAD_FORMS, REQUEST_REASONS } from '../shared/medicalRules';
+import {
+  DOWNLOAD_FORMS,
+  PHICHIT_HOSPITAL_INFO,
+  REQUEST_REASONS,
+} from '../shared/medicalRules';
 import type { AppView } from './HeaderBar';
+import { QrCodePanel } from './QrCodePanel';
 
 interface HomeOverviewProps {
   onNavigate: (view: AppView) => void;
+  lineOaId?: string;
 }
 
-export const HomeOverview: React.FC<HomeOverviewProps> = ({ onNavigate }) => {
+export const HomeOverview: React.FC<HomeOverviewProps> = ({ onNavigate, lineOaId }) => {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   return (
     <div className="space-y-10">
-      {/* 2-Column Stretched Hero */}
+      {/* 2-Column Phichit Hospital Hero */}
       <section className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 dark:border-slate-800 dark:bg-slate-900 lg:col-span-7">
-          <div className="space-y-5">
-            <p className="text-sm font-medium text-teal-800 dark:text-teal-300">
-              บริการเวชระเบียนดิจิทัล · มาตรฐานคุ้มครองข้อมูลส่วนบุคคล PDPA
-            </p>
+        <div className="flex flex-col justify-between rounded-2xl border border-emerald-200 bg-white p-6 shadow-xs sm:p-8 dark:border-slate-800 dark:bg-slate-900 lg:col-span-7">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#006837] dark:text-emerald-300">
+              <span>{PHICHIT_HOSPITAL_INFO.name}</span>
+              <span aria-hidden="true">·</span>
+              <span>{PHICHIT_HOSPITAL_INFO.subDepartment}</span>
+            </div>
             <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl [text-wrap:balance] leading-tight">
-              ยื่นคำร้องขอประวัติการรักษา ประเมินความพร้อม และติดตามสถานะแบบเรียลไทม์
+              บริการขอประวัติการรักษาออนไลน์ โรงพยาบาลพิจิตร
             </h1>
             <p className="max-w-2xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
-              ลดเวลารอคอยที่จุดบริการด้วยระบบคำนวณค่าธรรมเนียมและระยะเวลาทำการอัตโนมัติ
-              แนบเอกสารและหนังสือมอบอำนาจออนไลน์ พร้อมแจ้งเตือนผ่าน LINE ทันทีเมื่อสถานะเปลี่ยน
-              และบันทึกข้อมูลอย่างต่อเนื่องแม้ใช้งานในโหมดออฟไลน์
+              ยื่นคำร้องขอสำเนาเวชระเบียน ดาวน์โหลดแบบฟอร์มราชการ กรอกเลขบัตรประชาชน 13 หลัก
+              ติดตามสถานะคำขอแบบเรียลไทม์ พร้อมรับการแจ้งเตือนตอบกลับทาง LINE ที่ลงทะเบียนไว้
+              และบันทึกข้อมูลครบถ้วนลง Google Sheets
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              ที่ตั้งบริการ: {PHICHIT_HOSPITAL_INFO.address} · {PHICHIT_HOSPITAL_INFO.serviceHours}
             </p>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div className="mt-7 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => onNavigate('request')}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#006837] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 whitespace-nowrap shrink-0"
             >
               <span>ยื่นคำร้องขอประวัติการรักษา</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -49,36 +60,36 @@ export const HomeOverview: React.FC<HomeOverviewProps> = ({ onNavigate }) => {
             <button
               type="button"
               onClick={() => onNavigate('track')}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-emerald-700/30 bg-emerald-50 px-5 py-2.5 text-sm font-semibold text-emerald-900 transition-colors hover:bg-emerald-100 dark:border-emerald-700 dark:bg-slate-800 dark:text-emerald-200 dark:hover:bg-slate-700 whitespace-nowrap shrink-0"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
               <span>ติดตามสถานะคำขอ</span>
             </button>
             <button
               type="button"
-              onClick={() => onNavigate('evaluate')}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-teal-800 hover:bg-teal-50 dark:text-teal-300 dark:hover:bg-teal-950/60 whitespace-nowrap shrink-0"
+              onClick={() => onNavigate('satisfaction')}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200 whitespace-nowrap shrink-0"
             >
-              <Activity className="h-4 w-4" aria-hidden="true" />
-              <span>ประเมินความเร่งด่วนอัตโนมัติ</span>
+              <Smile className="h-4 w-4" aria-hidden="true" />
+              <span>ให้คะแนนความพึงพอใจ (1–5 Emoji)</span>
             </button>
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900 lg:col-span-5">
+        <div className="overflow-hidden rounded-2xl border border-emerald-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900 lg:col-span-5">
           {!heroImgFailed ? (
             <img
               src="/src/assets/images/hero_medical_records_1796199182106.jpg"
-              alt="ศูนย์บริการเวชระเบียนดิจิทัลและจุดต้อนรับผู้รับบริการ"
+              alt="ศูนย์บริการเวชระเบียน โรงพยาบาลพิจิตร"
               referrerPolicy="no-referrer"
               onError={() => setHeroImgFailed(true)}
               className="h-64 w-full object-cover lg:h-full"
             />
           ) : (
-            <div className="flex h-64 w-full flex-col items-center justify-center bg-gradient-to-br from-teal-800 to-slate-900 p-6 text-center text-white lg:h-full">
-              <FileText className="h-12 w-12 text-teal-200" aria-hidden="true" />
-              <p className="mt-3 text-base font-semibold">ศูนย์บริการขอประวัติการรักษาออนไลน์</p>
-              <p className="mt-1 text-sm text-teal-100">ระบบจัดการเวชระเบียนดิจิทัลครบวงจร</p>
+            <div className="flex h-64 w-full flex-col items-center justify-center bg-gradient-to-br from-[#006837] to-emerald-950 p-6 text-center text-white lg:h-full">
+              <FileText className="h-12 w-12 text-amber-300" aria-hidden="true" />
+              <p className="mt-3 text-base font-semibold">{PHICHIT_HOSPITAL_INFO.name}</p>
+              <p className="mt-1 text-sm text-emerald-100">{PHICHIT_HOSPITAL_INFO.subDepartment}</p>
             </div>
           )}
         </div>
@@ -88,7 +99,7 @@ export const HomeOverview: React.FC<HomeOverviewProps> = ({ onNavigate }) => {
       <section aria-label="จุดเด่นบริการ" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">ค่าธรรมเนียมมาตรฐาน</p>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#006837] dark:text-emerald-400">
             50 – 300 บาท
           </p>
           <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
@@ -101,36 +112,39 @@ export const HomeOverview: React.FC<HomeOverviewProps> = ({ onNavigate }) => {
             3 – 15 วันทำการ
           </p>
           <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-            ติดตามความคืบหน้าได้แบบเรียลไทม์
+            แจ้งผลสถานะตอบกลับทาง LINE ทันที
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">ความปลอดภัย 2FA & PDPA</p>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">บัญชีสมาชิกและสถานะ</p>
           <p className="mt-2 flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-white">
-            <ShieldCheck className="h-5 w-5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
-            <span>ยืนยันตัวตน 2 ชั้น</span>
+            <UserCheck className="h-5 w-5 text-[#006837] dark:text-emerald-400" aria-hidden="true" />
+            <span>เข้า-ออกระบบได้ตลอดเวลา</span>
           </p>
           <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-            แจ้งเตือนทันทีเมื่อเข้าสู่ระบบจากอุปกรณ์ใหม่
+            เจ้าหน้าที่ตรวจสอบและอัปเดตสถานะสมาชิก
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">บันทึกลง Google Sheets</p>
           <p className="mt-2 flex items-center gap-2 font-mono text-lg font-bold tabular-nums text-slate-900 dark:text-white">
-            <FileSpreadsheet className="h-5 w-5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
-            <span>ซิงค์ข้อมูล 4 แท็บ</span>
+            <FileSpreadsheet className="h-5 w-5 text-[#006837] dark:text-emerald-400" aria-hidden="true" />
+            <span>ซิงค์ครบ 5 แท็บระบบ</span>
           </p>
           <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-            บันทึกสมาชิก ผลประเมิน คำขอ และความพึงพอใจลงชีต
+            สมาชิก คำร้อง ความพึงพอใจ ล็อก และ LINE
           </p>
         </div>
       </section>
+
+      {/* QR Code Panel for Web App & LINE OA */}
+      <QrCodePanel lineOaId={lineOaId} />
 
       {/* Official PDF Forms & Fee Schedule */}
       <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 lg:col-span-5">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-            ดาวน์โหลดแบบฟอร์มราชการก่อนยื่นคำร้อง
+            ดาวน์โหลดแบบฟอร์มราชการ (รพ.พิจิตร)
           </h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             กรุณาดาวน์โหลดเอกสาร กรอกข้อมูลและลงลายมือชื่อให้ครบถ้วน จากนั้นแนบไฟล์ในหน้ายื่นคำร้อง
@@ -140,22 +154,22 @@ export const HomeOverview: React.FC<HomeOverviewProps> = ({ onNavigate }) => {
               href={DOWNLOAD_FORMS.requestFormUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-[52px] items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-900 transition-colors hover:border-teal-600 hover:bg-teal-50/60 dark:border-slate-700 dark:bg-slate-800/70 dark:text-white dark:hover:border-teal-500 dark:hover:bg-teal-950/40"
+              className="flex min-h-[52px] items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-900 transition-colors hover:border-[#006837] hover:bg-emerald-50/60 dark:border-slate-700 dark:bg-slate-800/70 dark:text-white dark:hover:border-emerald-500 dark:hover:bg-emerald-950/40"
             >
               <div>
                 <p className="font-semibold">1. ใบคำร้องขอประวัติการรักษา (PDF)</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  แบบฟอร์มหลักสำหรับผู้ป่วยหรือผู้ยื่นคำร้อง
+                  แบบฟอร์มหลักของกลุ่มงานเวชระเบียน รพ.พิจิตร
                 </p>
               </div>
-              <Download className="h-4 w-4 shrink-0 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+              <Download className="h-4 w-4 shrink-0 text-[#006837] dark:text-emerald-400" aria-hidden="true" />
             </a>
 
             <a
               href={DOWNLOAD_FORMS.consentFormUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-[52px] items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-900 transition-colors hover:border-teal-600 hover:bg-teal-50/60 dark:border-slate-700 dark:bg-slate-800/70 dark:text-white dark:hover:border-teal-500 dark:hover:bg-teal-950/40"
+              className="flex min-h-[52px] items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-900 transition-colors hover:border-[#006837] hover:bg-emerald-50/60 dark:border-slate-700 dark:bg-slate-800/70 dark:text-white dark:hover:border-emerald-500 dark:hover:bg-emerald-950/40"
             >
               <div>
                 <p className="font-semibold">2. หนังสือยินยอมให้เปิดเผยประวัติการรักษา (PDF)</p>
@@ -163,7 +177,7 @@ export const HomeOverview: React.FC<HomeOverviewProps> = ({ onNavigate }) => {
                   เอกสารแสดงความยินยอมของเจ้าของประวัติ
                 </p>
               </div>
-              <Download className="h-4 w-4 shrink-0 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+              <Download className="h-4 w-4 shrink-0 text-[#006837] dark:text-emerald-400" aria-hidden="true" />
             </a>
           </div>
         </div>
@@ -176,7 +190,7 @@ export const HomeOverview: React.FC<HomeOverviewProps> = ({ onNavigate }) => {
             <button
               type="button"
               onClick={() => onNavigate('request')}
-              className="text-sm font-semibold text-teal-700 hover:underline dark:text-teal-400"
+              className="text-sm font-semibold text-[#006837] hover:underline dark:text-emerald-400"
             >
               เริ่มกรอกคำร้องทันที
             </button>

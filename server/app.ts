@@ -2,12 +2,10 @@ import crypto from 'node:crypto';
 import dotenv from 'dotenv';
 import express from 'express';
 import {
-  createOtpChallenge,
   createSession,
   deleteSession,
   getSession,
   hashPassword,
-  verifyOtpChallenge,
   verifyPassword,
 } from './cryptoAuth';
 import { dispatchLineNotification } from './lineNotify';
@@ -21,6 +19,8 @@ import {
   syncAllToGoogleSheets,
 } from './sheetsSync';
 import {
+  appendActivityLog,
+  type AppStoreState,
   getBangkokDateString,
   loadStore,
   sanitizeAdmin,
@@ -31,15 +31,17 @@ import {
   calculateRequestFeeAndEta,
   computeDailySummary,
   computeSatisfactionStats,
-  evaluateHealthAssessment,
+  getSatisfactionEmoji,
   maskNationalId,
+  MEMBER_STATUS_LABELS,
   normalizeNationalId,
+  PHICHIT_HOSPITAL_INFO,
   REQUEST_STATUS_LABELS,
   validateMedicalRequestInput,
-  validateThaiNationalId,
 } from '../src/shared/medicalRules';
 import type {
   MedicalRecordRequest,
+  MemberStatus,
   RequestStatus,
   SecurityAlert,
   UploadedAttachment,
@@ -103,7 +105,24 @@ function requireAuth(role?: 'member' | 'admin') {
   };
 }
 
-// Real-time SSE subscribers
+function resolveRecipientLineId(
+  store: AppStoreState,
+  hints: { lineUserId?: string; memberId?: string; nationalId?: string; email?: string }
+): string | undefined {
+  if (hints.lineUserId && hints.lineUserId.trim()) {
+    return hints.lineUserId.trim();
+  }
+  const normId = hints.nationalId ? normalizeNationalId(hints.nationalId) : '';
+  const normEmail = hints.email ? hints.email.trim().toLowerCase() : '';
+  const matchedMember = store.members.find(
+    (m) =>
+      (hints.memberId && m.id === hints.memberId) ||
+      (normId.length === 13 && m.nationalId === normId) ||
+      (normEmail && m.email.toLowerCase() === normEmail)
+  );
+  return matchedMember?.lineUserId?.trim() || undefined;
+}
+
 const sseClients = new Set<express.Response>();
 
 function broadcastSse(event: string, data: unknown) {
@@ -122,13 +141,13 @@ async function triggerSheetsSyncBackground() {
   try {
     const result = await syncAllToGoogleSheets({
       members: store.members.map(sanitizeMember),
-      evaluations: store.evaluations,
       requests: store.requests,
       satisfaction: store.satisfaction,
+      activityLogs: store.activityLogs,
+      lineLogs: store.lineLogs,
     });
     if (result.success) {
       store.requests.forEach((r) => (r.syncedToSheets = true));
-      store.evaluations.forEach((e) => (e.syncedToSheets = true));
       store.satisfaction.forEach((s) => (s.syncedToSheets = true));
       saveStore(store);
     }
@@ -157,20 +176,34 @@ export function createApiApp(): express.Express {
   });
   app.use(express.json({ limit: '25mb' }));
 
-  // Ensure initial store is loaded/seeded
   loadStore();
 
   app.get('/api/health', (_req, res) => {
-    const sheets = getSheetsConfigStatus();
+    const store = loadStore();
+    const sheets = getSheetsConfigStatus({
+      linkedOwnerEmail: store.linkedOwnerEmail,
+      lineOaId: store.lineOaId,
+    });
     res.json({
       ok: true,
       time: new Date().toISOString(),
       environment: process.env.VERCEL ? 'vercel' : 'node',
       spreadsheetId: sheets.spreadsheetId,
+      linkedOwnerEmail: store.linkedOwnerEmail,
+      lineOaId: store.lineOaId,
     });
   });
 
-  // --- AUTHENTICATION & 2FA & NEW DEVICE ALERTS ---
+  app.get('/api/public/config', (_req, res) => {
+    const store = loadStore();
+    res.json({
+      hospitalName: PHICHIT_HOSPITAL_INFO.name,
+      lineOaId: store.lineOaId || PHICHIT_HOSPITAL_INFO.defaultLineOaId,
+      linkedOwnerEmail: store.linkedOwnerEmail || PHICHIT_HOSPITAL_INFO.defaultLinkedEmail,
+    });
+  });
+
+  // --- AUTHENTICATION (Direct Login for Admin & Seamless Member Access + Full Audit Logging) ---
   app.post('/api/auth/register', async (req, res) => {
     const {
       fullName,
@@ -188,8 +221,8 @@ export function createApiApp(): express.Express {
       res.status(400).json({ error: 'กรุณากรอกชื่อ-นามสกุลให้ครบถ้วน' });
       return;
     }
-    if (typeof nationalId !== 'string' || !validateThaiNationalId(nationalId)) {
-      res.status(400).json({ error: 'เลขบัตรประชาชน 13 หลักไม่ถูกต้องตามหลักการคำนวณ' });
+    if (typeof nationalId !== 'string' || !normalizeNationalId(nationalId).match(/^\d{13}$/)) {
+      res.status(400).json({ error: 'กรุณากรอกเลขบัตรประชาชน 13 หลักให้ถูกต้อง' });
       return;
     }
     const cleanPhone = String(phone || '').replace(/\D/g, '');
@@ -215,13 +248,14 @@ export function createApiApp(): express.Express {
     const normEmail = email.trim().toLowerCase();
 
     if (store.members.some((m) => m.email.toLowerCase() === normEmail || m.nationalId === normId)) {
-      res.status(409).json({ error: 'อีเมลหรือเลขบัตรประชาชนนี้ลงทะเบียนไว้แล้ว' });
+      res.status(409).json({ error: 'อีเมลหรือเลขบัตรประชาชนนี้ลงทะเบียนไว้แล้ว กรุณาเข้าสู่ระบบ' });
       return;
     }
 
     const now = new Date().toISOString();
     const fp = typeof deviceFingerprint === 'string' && deviceFingerprint ? deviceFingerprint : 'web-browser';
     const dLabel = typeof deviceLabel === 'string' && deviceLabel ? deviceLabel : 'อุปกรณ์ปัจจุบัน';
+    const cleanLineId = typeof lineUserId === 'string' ? lineUserId.trim() : '';
 
     const newMember = {
       id: `MEM-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
@@ -230,15 +264,45 @@ export function createApiApp(): express.Express {
       maskedNationalId: maskNationalId(normId),
       phone: cleanPhone,
       email: normEmail,
-      lineUserId: typeof lineUserId === 'string' ? lineUserId.trim() : '',
+      lineUserId: cleanLineId,
+      memberStatus: 'active' as MemberStatus,
+      statusNote: 'ลงทะเบียนสมาชิกใหม่เรียบร้อย',
       pdpaAccepted: true,
-      twoFactorEnabled: true,
+      twoFactorEnabled: false,
       knownDevices: [{ fingerprint: fp, label: dLabel, firstSeenAt: now, lastSeenAt: now }],
       createdAt: now,
       passwordHash: hashPassword(password),
     };
 
     store.members.unshift(newMember);
+
+    appendActivityLog(store, {
+      category: 'auth_register',
+      actorRole: 'member',
+      actorIdentifier: newMember.id,
+      email: newMember.email,
+      summary: `สมัครสมาชิกใหม่: ${newMember.fullName}${cleanLineId ? ` (LINE: ${cleanLineId})` : ''}`,
+      deviceLabel: dLabel,
+    });
+
+    if (cleanLineId) {
+      const lineLog = await dispatchLineNotification({
+        recipient: newMember.fullName,
+        category: 'member_status',
+        message: `[โรงพยาบาลพิจิตร] ยินดีต้อนรับคุณ ${newMember.fullName} ลงทะเบียนสมาชิกสำเร็จ ระบบจะแจ้งเตือนความคืบหน้าคำขอประวัติการรักษาผ่าน LINE นี้`,
+        lineUserId: cleanLineId,
+      });
+      store.lineLogs.unshift(lineLog);
+      appendActivityLog(store, {
+        category: 'notification',
+        actorRole: 'system',
+        actorIdentifier: newMember.id,
+        email: store.linkedOwnerEmail,
+        summary: `ส่งข้อความต้อนรับทาง LINE ไปยัง ${newMember.fullName} (${cleanLineId})`,
+        deviceLabel: 'LINE Gateway',
+      });
+    }
+
     saveStore(store);
 
     const session = createSession({
@@ -270,6 +334,7 @@ export function createApiApp(): express.Express {
     const fp = typeof deviceFingerprint === 'string' && deviceFingerprint ? deviceFingerprint : 'web-default';
     const dLabel = typeof deviceLabel === 'string' && deviceLabel ? deviceLabel : 'เบราว์เซอร์ไม่ระบุชื่อ';
     const cleanId = identifier.trim().toLowerCase();
+    const now = new Date().toISOString();
 
     if (roleType === 'admin') {
       const admin = store.admins.find((a) => a.username.toLowerCase() === cleanId);
@@ -279,11 +344,20 @@ export function createApiApp(): express.Express {
       }
 
       const isNewDevice = !admin.knownDevices.some((d) => d.fingerprint === fp);
-      const now = new Date().toISOString();
-      let alertMessage = '';
+      const existingDevice = admin.knownDevices.find((d) => d.fingerprint === fp);
+      if (existingDevice) {
+        existingDevice.lastSeenAt = now;
+      } else {
+        admin.knownDevices.push({
+          fingerprint: fp,
+          label: dLabel,
+          firstSeenAt: now,
+          lastSeenAt: now,
+        });
+      }
 
       if (isNewDevice) {
-        alertMessage = `ตรวจพบการเข้าสู่ระบบผู้ดูแล (${admin.username}) จากอุปกรณ์ใหม่: ${dLabel}`;
+        const alertMessage = `ตรวจพบการเข้าสู่ระบบผู้ดูแล (${admin.username}) จากอุปกรณ์ใหม่: ${dLabel}`;
         const alert: SecurityAlert = {
           id: `ALT-${crypto.randomUUID().slice(0, 8)}`,
           userId: admin.id,
@@ -299,34 +373,46 @@ export function createApiApp(): express.Express {
         const lineLog = await dispatchLineNotification({
           recipient: admin.fullName,
           category: 'security_alert',
-          message: `[แจ้งเตือนความปลอดภัย PDCA] ${alertMessage}`,
+          message: `[รพ.พิจิตร] ${alertMessage}`,
           lineUserId: admin.lineId,
         });
         store.lineLogs.unshift(lineLog);
-        saveStore(store);
       }
 
-      const challenge = createOtpChallenge({
+      appendActivityLog(store, {
+        category: 'auth_login',
+        actorRole: 'admin',
+        actorIdentifier: admin.username,
+        email: admin.email || store.linkedOwnerEmail,
+        summary: `ผู้ดูแลระบบ ${admin.username} (${admin.fullName}) เข้าสู่ระบบโดยตรง (ไม่มี 2FA)`,
+        deviceLabel: dLabel,
+      });
+
+      saveStore(store);
+
+      const session = createSession({
         userId: admin.id,
         roleType: 'admin',
         usernameOrEmail: admin.username,
         deviceFingerprint: fp,
         deviceLabel: dLabel,
-        isNewDevice,
       });
 
+      void triggerSheetsSyncBackground();
+
+      const alerts = store.securityAlerts.filter((a) => a.userId === admin.id).slice(0, 10);
       res.json({
-        requires2FA: true,
-        challengeId: challenge.challengeId,
+        requires2FA: false,
+        token: session.token,
+        roleType: 'admin',
+        user: sanitizeAdmin(admin),
         isNewDevice,
-        deviceAlertMessage: alertMessage || undefined,
-        otpDeliveryPreview: challenge.code,
-        targetLabel: admin.username,
+        alerts,
       });
       return;
     }
 
-    // Member login (by email or 13-digit National ID)
+    // Member login (by email or 13-digit National ID) - immediate access anytime
     const normDigits = normalizeNationalId(identifier);
     const member = store.members.find(
       (m) => m.email.toLowerCase() === cleanId || (normDigits.length === 13 && m.nationalId === normDigits)
@@ -335,13 +421,28 @@ export function createApiApp(): express.Express {
       res.status(401).json({ error: 'อีเมล/เลขบัตรประชาชน หรือรหัสผ่านไม่ถูกต้อง' });
       return;
     }
+    if (member.memberStatus === 'suspended') {
+      res.status(403).json({
+        error: `บัญชีสมาชิกถูกระงับการใช้งานชั่วคราว${member.statusNote ? `: ${member.statusNote}` : ' กรุณาติดต่อเจ้าหน้าที่เวชระเบียน รพ.พิจิตร'}`,
+      });
+      return;
+    }
 
     const isNewDevice = !member.knownDevices.some((d) => d.fingerprint === fp);
-    const now = new Date().toISOString();
-    let alertMessage = '';
+    const existingDevice = member.knownDevices.find((d) => d.fingerprint === fp);
+    if (existingDevice) {
+      existingDevice.lastSeenAt = now;
+    } else {
+      member.knownDevices.push({
+        fingerprint: fp,
+        label: dLabel,
+        firstSeenAt: now,
+        lastSeenAt: now,
+      });
+    }
 
     if (isNewDevice) {
-      alertMessage = `ตรวจพบการเข้าสู่ระบบบัญชีสมาชิกจากอุปกรณ์ใหม่: ${dLabel}`;
+      const alertMessage = `ตรวจพบการเข้าสู่ระบบบัญชีสมาชิก (${member.fullName}) จากอุปกรณ์ใหม่: ${dLabel}`;
       const alert: SecurityAlert = {
         id: `ALT-${crypto.randomUUID().slice(0, 8)}`,
         userId: member.id,
@@ -357,118 +458,40 @@ export function createApiApp(): express.Express {
       const lineLog = await dispatchLineNotification({
         recipient: member.fullName,
         category: 'security_alert',
-        message: `[แจ้งเตือนความปลอดภัย PDPA] ${alertMessage}`,
+        message: `[รพ.พิจิตร PDPA] ${alertMessage}`,
         lineUserId: member.lineUserId,
       });
       store.lineLogs.unshift(lineLog);
-      saveStore(store);
     }
 
-    const challenge = createOtpChallenge({
-      userId: member.id,
-      roleType: 'member',
-      usernameOrEmail: member.email,
-      deviceFingerprint: fp,
+    appendActivityLog(store, {
+      category: 'auth_login',
+      actorRole: 'member',
+      actorIdentifier: member.id,
+      email: member.email,
+      summary: `สมาชิก ${member.fullName} เข้าสู่ระบบสำเร็จ`,
       deviceLabel: dLabel,
-      isNewDevice,
     });
 
-    res.json({
-      requires2FA: true,
-      challengeId: challenge.challengeId,
-      isNewDevice,
-      deviceAlertMessage: alertMessage || undefined,
-      otpDeliveryPreview: challenge.code,
-      targetLabel: member.email,
-    });
-  });
-
-  app.post('/api/auth/verify-2fa', (req, res) => {
-    const { challengeId, code } = req.body ?? {};
-    if (typeof challengeId !== 'string' || typeof code !== 'string') {
-      res.status(400).json({ error: 'กรุณากรอกรหัสยืนยันตัวตน 6 หลัก' });
-      return;
-    }
-
-    const verified = verifyOtpChallenge(challengeId, code);
-    if (!verified) {
-      res.status(401).json({ error: 'รหัส OTP 2FA ไม่ถูกต้องหรือหมดอายุแล้ว' });
-      return;
-    }
-
-    const store = loadStore();
-    const now = new Date().toISOString();
-
-    if (verified.roleType === 'admin') {
-      const admin = store.admins.find((a) => a.id === verified.userId);
-      if (!admin) {
-        res.status(404).json({ error: 'ไม่พบบัญชีผู้ดูแลระบบ' });
-        return;
-      }
-      const existingDevice = admin.knownDevices.find((d) => d.fingerprint === verified.deviceFingerprint);
-      if (existingDevice) {
-        existingDevice.lastSeenAt = now;
-      } else {
-        admin.knownDevices.push({
-          fingerprint: verified.deviceFingerprint,
-          label: verified.deviceLabel,
-          firstSeenAt: now,
-          lastSeenAt: now,
-        });
-      }
-      saveStore(store);
-
-      const session = createSession({
-        userId: admin.id,
-        roleType: 'admin',
-        usernameOrEmail: admin.username,
-        deviceFingerprint: verified.deviceFingerprint,
-        deviceLabel: verified.deviceLabel,
-      });
-
-      const alerts = store.securityAlerts.filter((a) => a.userId === admin.id).slice(0, 10);
-      res.json({
-        token: session.token,
-        roleType: 'admin',
-        user: sanitizeAdmin(admin),
-        isNewDevice: verified.isNewDevice,
-        alerts,
-      });
-      return;
-    }
-
-    const member = store.members.find((m) => m.id === verified.userId);
-    if (!member) {
-      res.status(404).json({ error: 'ไม่พบบัญชีสมาชิก' });
-      return;
-    }
-    const existingDevice = member.knownDevices.find((d) => d.fingerprint === verified.deviceFingerprint);
-    if (existingDevice) {
-      existingDevice.lastSeenAt = now;
-    } else {
-      member.knownDevices.push({
-        fingerprint: verified.deviceFingerprint,
-        label: verified.deviceLabel,
-        firstSeenAt: now,
-        lastSeenAt: now,
-      });
-    }
     saveStore(store);
 
     const session = createSession({
       userId: member.id,
       roleType: 'member',
       usernameOrEmail: member.email,
-      deviceFingerprint: verified.deviceFingerprint,
-      deviceLabel: verified.deviceLabel,
+      deviceFingerprint: fp,
+      deviceLabel: dLabel,
     });
+
+    void triggerSheetsSyncBackground();
 
     const alerts = store.securityAlerts.filter((a) => a.userId === member.id).slice(0, 10);
     res.json({
+      requires2FA: false,
       token: session.token,
       roleType: 'member',
       user: sanitizeMember(member),
-      isNewDevice: verified.isNewDevice,
+      isNewDevice,
       alerts,
     });
   });
@@ -502,11 +525,26 @@ export function createApiApp(): express.Express {
   });
 
   app.post('/api/auth/logout', (req, res) => {
-    deleteSession(getBearerToken(req));
+    const token = getBearerToken(req);
+    const session = getSession(token);
+    if (session) {
+      const store = loadStore();
+      appendActivityLog(store, {
+        category: 'auth_logout',
+        actorRole: session.roleType,
+        actorIdentifier: session.usernameOrEmail,
+        email: session.roleType === 'member' ? session.usernameOrEmail : store.linkedOwnerEmail,
+        summary: `${session.roleType === 'admin' ? 'ผู้ดูแลระบบ' : 'สมาชิก'} ${session.usernameOrEmail} ออกจากระบบ`,
+        deviceLabel: session.deviceLabel,
+      });
+      saveStore(store);
+      void triggerSheetsSyncBackground();
+    }
+    deleteSession(token);
     res.json({ ok: true });
   });
 
-  // --- 6 ADMIN ACCOUNTS MANAGEMENT ---
+  // --- 6 ADMIN ACCOUNTS MANAGEMENT & PASSWORD CREATION ---
   app.get('/api/admins', requireAuth('admin'), (_req, res) => {
     const store = loadStore();
     res.json({ admins: store.admins.map(sanitizeAdmin) });
@@ -527,7 +565,7 @@ export function createApiApp(): express.Express {
       return;
     }
 
-    const { fullName, roleTitle, department, email, phone, lineId, twoFactorEnabled } = req.body ?? {};
+    const { fullName, roleTitle, department, email, phone, lineId } = req.body ?? {};
     if (typeof fullName === 'string' && fullName.trim().length >= 2) admin.fullName = fullName.trim();
     if (typeof roleTitle === 'string' && roleTitle.trim().length >= 2) admin.roleTitle = roleTitle.trim();
     if (typeof department === 'string' && department.trim().length >= 2) admin.department = department.trim();
@@ -536,7 +574,7 @@ export function createApiApp(): express.Express {
     }
     if (typeof phone === 'string' && phone.trim().length >= 9) admin.phone = phone.trim();
     if (typeof lineId === 'string') admin.lineId = lineId.trim();
-    if (typeof twoFactorEnabled === 'boolean') admin.twoFactorEnabled = twoFactorEnabled;
+    admin.twoFactorEnabled = false;
     admin.updatedAt = new Date().toISOString();
 
     saveStore(store);
@@ -547,13 +585,13 @@ export function createApiApp(): express.Express {
     const session = (req as express.Request & { authSession: NonNullable<ReturnType<typeof getSession>> }).authSession;
     const targetId = req.params.id;
     if (session.userId !== targetId && session.userId !== 'admin01') {
-      res.status(403).json({ error: 'ไม่มีสิทธิ์เปลี่ยนรหัสผ่านของบัญชีนี้' });
+      res.status(403).json({ error: 'ไม่มีสิทธิ์ตั้งรหัสผ่านของบัญชีนี้' });
       return;
     }
 
     const { currentPassword, newPassword } = req.body ?? {};
-    if (typeof newPassword !== 'string' || newPassword.length < 8) {
-      res.status(400).json({ error: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร' });
+    if (typeof newPassword !== 'string' || newPassword.length < 6) {
+      res.status(400).json({ error: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร' });
       return;
     }
 
@@ -564,7 +602,8 @@ export function createApiApp(): express.Express {
       return;
     }
 
-    if (session.userId === targetId) {
+    // Require currentPassword only when non-super-admin edits own password
+    if (session.userId !== 'admin01' && session.userId === targetId) {
       if (typeof currentPassword !== 'string' || !verifyPassword(currentPassword, admin.passwordHash)) {
         res.status(401).json({ error: 'รหัสผ่านปัจจุบันไม่ถูกต้อง' });
         return;
@@ -580,13 +619,86 @@ export function createApiApp(): express.Express {
       usernameOrEmail: admin.username,
       alertType: 'password_changed',
       deviceLabel: session.deviceLabel,
-      message: `เปลี่ยนรหัสผ่านผู้ดูแล ${admin.username} เรียบร้อยแล้ว`,
+      message: `ตั้ง/เปลี่ยนรหัสผ่านผู้ดูแล ${admin.username} เรียบร้อยแล้ว`,
       timestamp: admin.updatedAt,
       read: false,
     });
 
+    appendActivityLog(store, {
+      category: 'admin_password',
+      actorRole: 'admin',
+      actorIdentifier: session.usernameOrEmail,
+      email: admin.email || store.linkedOwnerEmail,
+      summary: `${session.usernameOrEmail} ตั้งรหัสผ่านใหม่ให้บัญชีผู้ดูแล ${admin.username}`,
+      deviceLabel: session.deviceLabel,
+    });
+
     saveStore(store);
-    res.json({ ok: true, message: `เปลี่ยนรหัสผ่านของ ${admin.username} เรียบร้อยแล้ว` });
+    void triggerSheetsSyncBackground();
+    res.json({ ok: true, message: `ตั้งรหัสผ่านให้ ${admin.username} เรียบร้อยแล้ว` });
+  });
+
+  // --- ADMIN REGISTERED MEMBERS MANAGEMENT ---
+  app.get('/api/admin/members', requireAuth('admin'), (_req, res) => {
+    const store = loadStore();
+    const requestCounts: Record<string, number> = {};
+    for (const r of store.requests) {
+      const key = r.memberId || r.nationalId;
+      requestCounts[key] = (requestCounts[key] || 0) + 1;
+    }
+    const members = store.members.map((m) => ({
+      ...sanitizeMember(m),
+      requestCount: (requestCounts[m.id] || 0) + (requestCounts[m.nationalId] || 0),
+    }));
+    res.json({ members });
+  });
+
+  app.patch('/api/admin/members/:id/status', requireAuth('admin'), async (req, res) => {
+    const session = (req as express.Request & { authSession: NonNullable<ReturnType<typeof getSession>> }).authSession;
+    const { memberStatus, statusNote } = req.body ?? {};
+    const validStatuses: MemberStatus[] = ['active', 'pending_verify', 'suspended'];
+    if (!validStatuses.includes(memberStatus)) {
+      res.status(400).json({ error: 'สถานะสมาชิกไม่ถูกต้อง' });
+      return;
+    }
+
+    const store = loadStore();
+    const member = store.members.find((m) => m.id === req.params.id);
+    if (!member) {
+      res.status(404).json({ error: 'ไม่พบข้อมูลสมาชิกที่ลงทะเบียน' });
+      return;
+    }
+
+    member.memberStatus = memberStatus;
+    if (typeof statusNote === 'string') {
+      member.statusNote = statusNote.trim();
+    }
+
+    const statusThai = MEMBER_STATUS_LABELS[memberStatus as MemberStatus];
+    const lineLog = await dispatchLineNotification({
+      recipient: member.fullName,
+      category: 'member_status',
+      message: `[โรงพยาบาลพิจิตร] สถานะบัญชีสมาชิกของคุณ (${member.fullName}) อัปเดตเป็น: ${statusThai}${
+        member.statusNote ? ` — ${member.statusNote}` : ''
+      }`,
+      lineUserId: member.lineUserId,
+    });
+    store.lineLogs.unshift(lineLog);
+
+    appendActivityLog(store, {
+      category: 'member_status',
+      actorRole: 'admin',
+      actorIdentifier: session.usernameOrEmail,
+      email: member.email,
+      summary: `อัปเดตสถานะสมาชิก ${member.fullName} (${member.id}) เป็น "${statusThai}"${
+        member.lineUserId ? ` · แจ้งกลับ LINE (${member.lineUserId})` : ''
+      }`,
+      deviceLabel: session.deviceLabel,
+    });
+
+    saveStore(store);
+    void triggerSheetsSyncBackground();
+    res.json({ member: sanitizeMember(member), lineLog });
   });
 
   // --- REAL-TIME SSE STREAM ---
@@ -607,7 +719,6 @@ export function createApiApp(): express.Express {
       }
     }, 15_000);
 
-    // Close cleanly before Vercel serverless invocation timeout
     const vercelCloseTimer = process.env.VERCEL
       ? setTimeout(() => {
           clearInterval(keepAlive);
@@ -747,6 +858,13 @@ export function createApiApp(): express.Express {
     const normId = normalizeNationalId(body.nationalId);
     const feeEta = calculateRequestFeeAndEta(body.reasonId, now);
 
+    const resolvedLineId = resolveRecipientLineId(store, {
+      lineUserId: typeof body.lineUserId === 'string' ? body.lineUserId : undefined,
+      memberId: session?.roleType === 'member' ? session.userId : undefined,
+      nationalId: normId,
+      email: String(body.email),
+    });
+
     const newReq: MedicalRecordRequest = {
       id: `req-${crypto.randomUUID().slice(0, 8)}`,
       requestCode,
@@ -756,7 +874,7 @@ export function createApiApp(): express.Express {
       maskedNationalId: maskNationalId(normId),
       phone: String(body.phone).replace(/\D/g, ''),
       email: String(body.email).trim(),
-      lineUserId: typeof body.lineUserId === 'string' ? body.lineUserId.trim() : '',
+      lineUserId: resolvedLineId || '',
       reasonId: feeEta.reasonId,
       reasonLabel: feeEta.reasonLabel,
       feeBaht: feeEta.feeBaht,
@@ -785,7 +903,7 @@ export function createApiApp(): express.Express {
           timestamp: nowIso,
           note: body.offlineQueuedAt
             ? 'ยื่นคำขอสำเร็จ (ซิงค์จากคิวออฟไลน์อัตโนมัติ)'
-            : 'ยื่นคำขอประวัติการรักษาผ่านระบบออนไลน์สำเร็จ',
+            : 'ยื่นคำขอประวัติการรักษาผ่านระบบออนไลน์ รพ.พิจิตร สำเร็จ',
           updatedBy: 'ผู้ยื่นคำขอ',
         },
       ],
@@ -800,10 +918,20 @@ export function createApiApp(): express.Express {
       recipient: newReq.applicantName,
       requestCode: newReq.requestCode,
       category: 'status_change',
-      message: `[ยืนยันรับคำขอ ${newReq.requestCode}] เหตุผล: ${newReq.reasonLabel} · ค่าธรรมเนียม ${newReq.feeBaht} บาท · กำหนดแล้วเสร็จประมาณ ${newReq.estimatedReadyDate}`,
-      lineUserId: newReq.lineUserId,
+      message: `[โรงพยาบาลพิจิตร · รับคำขอ ${newReq.requestCode}] เหตุผล: ${newReq.reasonLabel} · ค่าธรรมเนียม ${newReq.feeBaht} บาท · กำหนดแล้วเสร็จประมาณ ${newReq.estimatedReadyDate}`,
+      lineUserId: resolvedLineId,
     });
     store.lineLogs.unshift(lineLog);
+
+    appendActivityLog(store, {
+      category: 'request_create',
+      actorRole: session?.roleType || 'member',
+      actorIdentifier: newReq.applicantName,
+      email: newReq.email,
+      summary: `ยื่นคำร้องใหม่ ${newReq.requestCode} (${newReq.reasonLabel})${resolvedLineId ? ` · แจ้งตอบกลับ LINE: ${resolvedLineId}` : ''}`,
+      deviceLabel: session?.deviceLabel || 'เว็บแอป รพ.พิจิตร',
+    });
+
     saveStore(store);
 
     broadcastSse('request_created', {
@@ -860,17 +988,34 @@ export function createApiApp(): express.Express {
       updatedBy: session.usernameOrEmail,
     });
 
+    const resolvedLineId = resolveRecipientLineId(store, {
+      lineUserId: target.lineUserId,
+      memberId: target.memberId,
+      nationalId: target.nationalId,
+      email: target.email,
+    });
+
     const statusThai = REQUEST_STATUS_LABELS[status as RequestStatus];
     const lineLog = await dispatchLineNotification({
       recipient: target.applicantName,
       requestCode: target.requestCode,
       category: 'status_change',
-      message: `[แจ้งเตือนสถานะคำขอ ${target.requestCode}] สถานะเปลี่ยนเป็น: ${statusThai}${
+      message: `[โรงพยาบาลพิจิตร · คำขอ ${target.requestCode}] สถานะเปลี่ยนเป็น: ${statusThai}${
         target.trackingNumber ? ` · เลขพัสดุ: ${target.trackingNumber}` : ''
       }${target.adminNote ? ` — ${target.adminNote}` : ''}`,
-      lineUserId: target.lineUserId,
+      lineUserId: resolvedLineId,
     });
     store.lineLogs.unshift(lineLog);
+
+    appendActivityLog(store, {
+      category: 'request_status',
+      actorRole: 'admin',
+      actorIdentifier: session.usernameOrEmail,
+      email: target.email,
+      summary: `อัปเดตสถานะ ${target.requestCode} เป็น "${statusThai}" และแจ้งตอบกลับ LINE (${resolvedLineId || 'ไม่พบ LINE ID'})`,
+      deviceLabel: session.deviceLabel,
+    });
+
     saveStore(store);
 
     broadcastSse('request_updated', {
@@ -886,43 +1031,12 @@ export function createApiApp(): express.Express {
     res.json({ request: target, lineLog });
   });
 
-  // --- AUTO EVALUATION & SATISFACTION ---
-  app.get('/api/evaluations', (_req, res) => {
-    const store = loadStore();
-    res.json({ evaluations: store.evaluations.slice(0, 30) });
-  });
-
-  app.post('/api/evaluations', (req, res) => {
-    const { respondentName, nationalId, answers } = req.body ?? {};
-    if (!answers || typeof answers !== 'object') {
-      res.status(400).json({ error: 'กรุณาตอบแบบประเมินให้ครบถ้วน' });
-      return;
-    }
-    const token = getBearerToken(req);
-    const session = getSession(token);
-    const result = evaluateHealthAssessment(answers, typeof respondentName === 'string' ? respondentName : 'ผู้รับบริการ');
-    const store = loadStore();
-    const record = {
-      id: `EVAL-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
-      memberId: session?.roleType === 'member' ? session.userId : undefined,
-      nationalIdMasked:
-        typeof nationalId === 'string' && validateThaiNationalId(nationalId)
-          ? maskNationalId(nationalId)
-          : undefined,
-      ...result,
-      createdAt: new Date().toISOString(),
-    };
-    store.evaluations.unshift(record);
-    saveStore(store);
-    void triggerSheetsSyncBackground();
-    res.status(201).json({ evaluation: record });
-  });
-
+  // --- SATISFACTION 1-5 WITH EMOJI ---
   app.get('/api/satisfaction/stats', (_req, res) => {
     const store = loadStore();
     res.json({
       stats: computeSatisfactionStats(store.satisfaction),
-      records: store.satisfaction.slice(0, 20),
+      records: store.satisfaction.slice(0, 30),
     });
   });
 
@@ -933,9 +1047,12 @@ export function createApiApp(): express.Express {
       res.status(400).json({ error: 'คะแนนความพึงพอใจแต่ละหัวข้อต้องอยู่ระหว่าง 1 ถึง 5' });
       return;
     }
+    const token = getBearerToken(req);
+    const session = getSession(token);
     const store = loadStore();
     const record = {
       id: `SAT-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+      memberId: session?.roleType === 'member' ? session.userId : undefined,
       respondentName:
         typeof respondentName === 'string' && respondentName.trim()
           ? respondentName.trim()
@@ -949,6 +1066,17 @@ export function createApiApp(): express.Express {
       createdAt: new Date().toISOString(),
     };
     store.satisfaction.unshift(record);
+
+    const em = getSatisfactionEmoji(overall);
+    appendActivityLog(store, {
+      category: 'satisfaction',
+      actorRole: session?.roleType || 'member',
+      actorIdentifier: record.respondentName,
+      email: session?.roleType === 'member' ? session.usernameOrEmail : undefined,
+      summary: `ส่งแบบประเมินความพึงพอใจ ${overall}/5 (${em.emoji} ${em.label})`,
+      deviceLabel: session?.deviceLabel || 'เว็บแอป รพ.พิจิตร',
+    });
+
     saveStore(store);
     void triggerSheetsSyncBackground();
     res.status(201).json({
@@ -960,38 +1088,63 @@ export function createApiApp(): express.Express {
   // --- GOOGLE SHEETS INTEGRATION ---
   app.get('/api/sheets/status', (_req, res) => {
     const store = loadStore();
-    const status = getSheetsConfigStatus();
+    const status = getSheetsConfigStatus({
+      linkedOwnerEmail: store.linkedOwnerEmail,
+      lineOaId: store.lineOaId,
+    });
     res.json({
       ...status,
       appsScriptTemplate: getAppsScriptTemplate(status.spreadsheetId),
       previewCounts: {
         Members: store.members.length,
-        Evaluations: store.evaluations.length,
         Requests: store.requests.length,
         Satisfaction: store.satisfaction.length,
+        AuthAndSystemLogs: store.activityLogs.length,
+        Notifications: store.lineLogs.length,
       },
       previewRows: buildSpreadsheetRows({
         members: store.members.map(sanitizeMember),
-        evaluations: store.evaluations,
         requests: store.requests,
         satisfaction: store.satisfaction,
+        activityLogs: store.activityLogs,
+        lineLogs: store.lineLogs,
       }),
     });
   });
 
   app.post('/api/sheets/config', requireAuth('admin'), (req, res) => {
-    const { appsScriptUrl } = req.body ?? {};
-    if (typeof appsScriptUrl !== 'string') {
-      res.status(400).json({ error: 'URL ไม่ถูกต้อง' });
-      return;
+    const { appsScriptUrl, linkedOwnerEmail, lineOaId } = req.body ?? {};
+    const store = loadStore();
+
+    if (typeof appsScriptUrl === 'string') {
+      const trimmed = appsScriptUrl.trim();
+      if (trimmed && !trimmed.startsWith('https://script.google.com/')) {
+        res.status(400).json({ error: 'Apps Script URL ต้องขึ้นต้นด้วย https://script.google.com/' });
+        return;
+      }
+      setAppsScriptUrl(trimmed);
     }
-    const trimmed = appsScriptUrl.trim();
-    if (trimmed && !trimmed.startsWith('https://script.google.com/')) {
-      res.status(400).json({ error: 'Apps Script URL ต้องขึ้นต้นด้วย https://script.google.com/' });
-      return;
+
+    if (typeof linkedOwnerEmail === 'string' && linkedOwnerEmail.trim()) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(linkedOwnerEmail.trim())) {
+        res.status(400).json({ error: 'รูปแบบอีเมลที่ผูกกับ Google Sheets ไม่ถูกต้อง' });
+        return;
+      }
+      store.linkedOwnerEmail = linkedOwnerEmail.trim();
     }
-    setAppsScriptUrl(trimmed);
-    res.json({ ok: true, status: getSheetsConfigStatus() });
+
+    if (typeof lineOaId === 'string' && lineOaId.trim()) {
+      store.lineOaId = lineOaId.trim();
+    }
+
+    saveStore(store);
+    res.json({
+      ok: true,
+      status: getSheetsConfigStatus({
+        linkedOwnerEmail: store.linkedOwnerEmail,
+        lineOaId: store.lineOaId,
+      }),
+    });
   });
 
   app.get('/api/sheets/live-inspect', requireAuth('admin'), async (req, res) => {
@@ -1040,24 +1193,39 @@ export function createApiApp(): express.Express {
       return;
     }
 
-    const { title } = req.body ?? {};
+    const { title, linkedOwnerEmail } = req.body ?? {};
     if (title !== undefined && typeof title !== 'string') {
       res.status(400).json({ error: 'ชื่อสเปรดชีตไม่ถูกต้อง' });
       return;
     }
 
     const store = loadStore();
+    const targetEmail =
+      typeof linkedOwnerEmail === 'string' && linkedOwnerEmail.trim()
+        ? linkedOwnerEmail.trim()
+        : store.linkedOwnerEmail;
+
     try {
       const result = await createNewGoogleSpreadsheet(
         clientGoogleToken,
         {
           members: store.members.map(sanitizeMember),
-          evaluations: store.evaluations,
           requests: store.requests,
           satisfaction: store.satisfaction,
+          activityLogs: store.activityLogs,
+          lineLogs: store.lineLogs,
         },
-        title
+        title,
+        targetEmail
       );
+      appendActivityLog(store, {
+        category: 'notification',
+        actorRole: 'admin',
+        actorIdentifier: 'admin',
+        email: targetEmail,
+        summary: `สร้างสเปรดชีต Google Sheet ใหม่ (${result.spreadsheetId}) และผูกสิทธิ์อีเมล ${targetEmail}`,
+      });
+      saveStore(store);
       res.status(201).json(result);
     } catch (err) {
       res.status(502).json({
@@ -1085,9 +1253,10 @@ export function createApiApp(): express.Express {
       const result = await syncAllToGoogleSheets(
         {
           members: store.members.map(sanitizeMember),
-          evaluations: store.evaluations,
           requests: store.requests,
           satisfaction: store.satisfaction,
+          activityLogs: store.activityLogs,
+          lineLogs: store.lineLogs,
         },
         {
           clientBearerToken: clientGoogleToken,
@@ -1096,7 +1265,6 @@ export function createApiApp(): express.Express {
       );
       if (result.success) {
         store.requests.forEach((r) => (r.syncedToSheets = true));
-        store.evaluations.forEach((e) => (e.syncedToSheets = true));
         store.satisfaction.forEach((s) => (s.syncedToSheets = true));
         saveStore(store);
       }
@@ -1109,26 +1277,40 @@ export function createApiApp(): express.Express {
     }
   });
 
-  // --- LINE LOGS & PDCA SECURITY ALERTS ---
+  // --- LINE LOGS, ACTIVITY LOGS & SECURITY ALERTS ---
   app.get('/api/admin/line/logs', requireAuth('admin'), (_req, res) => {
     const store = loadStore();
-    res.json({ logs: store.lineLogs.slice(0, 50) });
+    res.json({ logs: store.lineLogs.slice(0, 80) });
   });
 
   app.post('/api/admin/line/test', requireAuth('admin'), async (req, res) => {
-    const { message } = req.body ?? {};
+    const { message, lineUserId } = req.body ?? {};
     const store = loadStore();
     const log = await dispatchLineNotification({
-      recipient: 'กลุ่มผู้ดูแลระบบเวชระเบียน',
+      recipient: lineUserId ? `LINE ID: ${lineUserId}` : 'กลุ่มผู้ดูแลระบบเวชระเบียน รพ.พิจิตร',
       category: 'test',
       message:
         typeof message === 'string' && message.trim()
           ? message.trim()
-          : '[ทดสอบระบบแจ้งเตือน LINE] ระบบขอประวัติการรักษาเชื่อมต่อพร้อมทำงาน',
+          : '[ทดสอบแจ้งเตือน LINE รพ.พิจิตร] ระบบขอประวัติการรักษาเชื่อมต่อพร้อมทำงาน',
+      lineUserId: typeof lineUserId === 'string' ? lineUserId : undefined,
     });
     store.lineLogs.unshift(log);
+    appendActivityLog(store, {
+      category: 'notification',
+      actorRole: 'admin',
+      actorIdentifier: 'admin',
+      email: store.linkedOwnerEmail,
+      summary: `ทดสอบส่งแจ้งเตือน LINE: ${log.message.slice(0, 80)}`,
+    });
     saveStore(store);
+    void triggerSheetsSyncBackground();
     res.json({ log });
+  });
+
+  app.get('/api/admin/activity-logs', requireAuth('admin'), (_req, res) => {
+    const store = loadStore();
+    res.json({ logs: store.activityLogs.slice(0, 100) });
   });
 
   app.get('/api/admin/security-alerts', requireAuth('admin'), (_req, res) => {

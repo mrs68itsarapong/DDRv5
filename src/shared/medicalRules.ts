@@ -1,9 +1,8 @@
 import type {
   DailySummaryReport,
   DeliveryMethod,
-  EvaluationLevel,
-  HealthEvaluationResult,
   MedicalRecordRequest,
+  MemberStatus,
   RequestReasonId,
   RequestReasonOption,
   RequestStatus,
@@ -13,6 +12,17 @@ import type {
 } from './types';
 
 export const TARGET_SPREADSHEET_ID = '10ogmhHgrQAKdnSQL7lC6NnEIjgRrtdfSkyuePvMSsb4';
+
+export const PHICHIT_HOSPITAL_INFO = {
+  name: 'โรงพยาบาลพิจิตร (Phichit Hospital)',
+  shortName: 'โรงพยาบาลพิจิตร',
+  subDepartment: 'กลุ่มงานเวชระเบียนและสถิติ',
+  address: 'เลขที่ 20 ถนนบุษบา ตำบลในเมือง อำเภอเมืองพิจิตร จังหวัดพิจิตร 66000',
+  serviceHours: 'วันจันทร์ – วันศุกร์ เวลา 08.30 – 16.30 น.',
+  phone: '056-611-230',
+  defaultLineOaId: '@pch_medrecords',
+  defaultLinkedEmail: 'mrs68itsarapong.kee@kmpht.ac.th',
+};
 
 export const DOWNLOAD_FORMS = {
   requestFormUrl:
@@ -69,62 +79,56 @@ export const REQUEST_STATUS_LABELS: Record<RequestStatus, string> = {
   rejected: 'เอกสารไม่ครบ / ต้องแก้ไข',
 };
 
-export const EVALUATION_QUESTIONS = [
+export const MEMBER_STATUS_LABELS: Record<MemberStatus, string> = {
+  active: 'ยืนยันสมาชิกแล้ว',
+  pending_verify: 'รอเจ้าหน้าที่ตรวจสอบ',
+  suspended: 'ระงับการใช้งานชั่วคราว',
+};
+
+export interface SatisfactionEmojiItem {
+  score: 1 | 2 | 3 | 4 | 5;
+  emoji: string;
+  label: string;
+  description: string;
+}
+
+export const SATISFACTION_EMOJI_SCALE: SatisfactionEmojiItem[] = [
   {
-    id: 'q1_symptom_urgency',
-    prompt: '1. อาการเจ็บป่วยปัจจุบันหรือความจำเป็นในการพบแพทย์ต่อเนื่อง',
-    options: [
-      { label: 'อาการคงที่ ไม่มีอาการผิดปกติเฉียบพลัน', score: 0 },
-      { label: 'มีอาการปานกลาง ต้องนัดติดตามอาการภายใน 1-2 สัปดาห์', score: 2 },
-      { label: 'มีอาการรุนแรง/เร่งด่วน ต้องพบแพทย์เฉพาะทางทันที', score: 3 },
-    ],
+    score: 1,
+    emoji: '😠',
+    label: 'ต้องปรับปรุง',
+    description: 'ไม่พึงพอใจมาก ต้องปรับปรุงเร่งด่วน',
   },
   {
-    id: 'q2_chronic_risk',
-    prompt: '2. ประวัติโรคประจำตัวและการใช้ยาต่อเนื่อง',
-    options: [
-      { label: 'ไม่มีโรคประจำตัว / ไม่มียาต่อเนื่อง', score: 0 },
-      { label: 'มีโรคประจำตัว 1-2 โรค ควบคุมอาการได้ดี', score: 1 },
-      { label: 'มีหลายโรคประจำตัวซับซ้อน หรือเปลี่ยนยาบ่อย', score: 3 },
-    ],
+    score: 2,
+    emoji: '😕',
+    label: 'พอใช้',
+    description: 'พึงพอใจน้อย พบอุปสรรคในการใช้งาน',
   },
   {
-    id: 'q3_referral_schedule',
-    prompt: '3. กำหนดนัดหมายสถานพยาบาลปลายทางหรือยื่นเอกสาร',
-    options: [
-      { label: 'ยังไม่มีนัดเร่งด่วน (มากกว่า 15 วัน)', score: 0 },
-      { label: 'มีนัดหมายภายใน 4-14 วัน', score: 2 },
-      { label: 'มีนัดหมายเร่งด่วนภายใน 1-3 วันทำการ', score: 3 },
-    ],
+    score: 3,
+    emoji: '😐',
+    label: 'ปานกลาง',
+    description: 'ใช้งานได้ตามมาตรฐานทั่วไป',
   },
   {
-    id: 'q4_document_complexity',
-    prompt: '4. ขอบเขตประวัติการรักษาที่ต้องการขอสำเนา',
-    options: [
-      { label: 'ประวัติผู้ป่วยนอก (OPD) ล่าสุด 1-2 ครั้ง', score: 0 },
-      { label: 'ผลตรวจทางห้องปฏิบัติการ / รังสีวินิจฉัยร่วมด้วย', score: 2 },
-      { label: 'ประวัติผู้ป่วยใน (IPD) ผ่าตัด หรือสรุปการรักษาย้อนหลังหลายปี', score: 3 },
-    ],
+    score: 4,
+    emoji: '😊',
+    label: 'พึงพอใจมาก',
+    description: 'สะดวก รวดเร็ว ชัดเจนดีมาก',
   },
   {
-    id: 'q5_mobility_proxy',
-    prompt: '5. ความสะดวกในการเดินทางมารับเอกสารด้วยตนเอง',
-    options: [
-      { label: 'ผู้ป่วยสามารถติดต่อรับเอกสารด้วยตนเองได้', score: 0 },
-      { label: 'สะดวกให้จัดส่งทางไปรษณีย์', score: 1 },
-      { label: 'ผู้ป่วยไม่สามารถเดินทางได้ ต้องมอบอำนาจผู้มารับแทน', score: 3 },
-    ],
-  },
-  {
-    id: 'q6_doc_readiness',
-    prompt: '6. ความพร้อมของเอกสารประกอบคำร้อง (บัตรประชาชน / ใบคำร้อง / หนังสือยินยอม)',
-    options: [
-      { label: 'เตรียมไฟล์ PDF/ภาพถ่ายเอกสารครบถ้วนแล้ว', score: 0 },
-      { label: 'มีเอกสารบางส่วน รอดาวน์โหลดแบบฟอร์มเพิ่มเติม', score: 1 },
-      { label: 'ยังไม่แน่ใจเรื่องเอกสารและขั้นตอนการมอบอำนาจ', score: 3 },
-    ],
+    score: 5,
+    emoji: '🤩',
+    label: 'ยอดเยี่ยมมาก',
+    description: 'ประทับใจมากที่สุด แนะนำบริการนี้',
   },
 ];
+
+export function getSatisfactionEmoji(score: number): SatisfactionEmojiItem {
+  const safe = Number.isFinite(score) ? Math.max(1, Math.min(5, Math.round(score))) : 3;
+  return SATISFACTION_EMOJI_SCALE.find((item) => item.score === safe) || SATISFACTION_EMOJI_SCALE[2];
+}
 
 export function normalizeNationalId(raw: string): string {
   return String(raw || '').replace(/\D/g, '');
@@ -283,70 +287,6 @@ export function validateMedicalRequestInput(input: RequestValidationInput): {
   };
 }
 
-export function evaluateHealthAssessment(
-  answers: Record<string, number>,
-  respondentName = 'ผู้รับบริการ'
-): Omit<HealthEvaluationResult, 'id' | 'createdAt'> {
-  let totalScore = 0;
-  let maxScore = 0;
-  for (const q of EVALUATION_QUESTIONS) {
-    const qMax = Math.max(...q.options.map((o) => o.score));
-    maxScore += qMax;
-    const val = Number(answers[q.id] ?? 0);
-    totalScore += Number.isFinite(val) ? Math.max(0, Math.min(qMax, val)) : 0;
-  }
-
-  let level: EvaluationLevel = 'normal';
-  let emoji = '🟢';
-  let title = 'พร้อมยื่นคำร้องระดับมาตรฐาน (ความเร่งด่วนปกติ)';
-  let summary =
-    'สภาพอาการและเอกสารเบื้องต้นอยู่ในเกณฑ์ปกติ สามารถยื่นคำขอประวัติการรักษาตามรอบระยะเวลาทำการมาตรฐาน 3 วันทำการได้อย่างราบรื่น';
-  let recommendations = [
-    'ดาวน์โหลดและกรอกใบคำร้องขอประวัติการรักษา + หนังสือยินยอมให้ครบถ้วนก่อนแนบไฟล์',
-    'สามารถเลือกช่องทางรับเอกสารทางไปรษณีย์หรือติดต่อรับด้วยตนเองตามวันนัด',
-    'บันทึกเลขที่คำขอเพื่อติดตามสถานะแบบเรียลไทม์และรับแจ้งเตือนผ่าน LINE',
-  ];
-  let suggestedReasonId: RequestReasonId = 'treatment';
-
-  if (totalScore >= 12) {
-    level = 'urgent';
-    emoji = '🔴';
-    title = 'ความเร่งด่วนสูง — แนะนำติดต่อประสานงานเวชระเบียนทันที';
-    summary =
-      'พบปัจจัยด้านอาการเร่งด่วน นัดหมายแพทย์ใกล้ถึง หรือขอบเขตเวชระเบียนซับซ้อน ควรยื่นคำร้องพร้อมแจ้งเจ้าหน้าที่ตรวจสอบเป็นกรณีเร่งด่วน';
-    recommendations = [
-      'เลือกเหตุผล "เพื่อการรักษาต่อ" (ค่าธรรมเนียม 50 บาท · 3 วันทำการ) และแนบใบนัดแพทย์ถ้ามี',
-      'หากผู้ป่วยเดินทางไม่สะดวก ให้เปิดใช้ตัวเลือก "มอบอำนาจให้ผู้มารับแทน" และแนบเอกสารประกอบให้ครบ 4 รายการ',
-      'หลังยื่นคำขอ กรุณาติดตามสถานะเรียลไทม์หรือติดต่อเคาน์เตอร์เวชระเบียนเพื่อแจ้งรหัสคำขอเร่งด่วน',
-    ];
-    suggestedReasonId = 'treatment';
-  } else if (totalScore >= 6) {
-    level = 'moderate';
-    emoji = '🟡';
-    title = 'ความเร่งด่วนปานกลาง — ควรเตรียมเอกสารล่วงหน้าและติดตามสถานะ';
-    summary =
-      'มีนัดหมายสำคัญหรือต้องใช้ประวัติหลายส่วนรวมถึงเอกสารรับรอง/ประกันภัย แนะนำให้ยื่นคำร้องล่วงหน้าและตรวจสอบเอกสารให้ครบก่อนส่ง';
-    recommendations = [
-      'ตรวจสอบไฟล์สำเนาบัตรประชาชนและหนังสือยินยอมให้ชัดเจน ไม่มีรอยตัดขอบ',
-      'หากใช้ยื่นบริษัทประกัน (ระยะเวลา 15 วันทำการ ค่าธรรมเนียม 300 บาท) ควรยื่นล่วงหน้าอย่างน้อย 2 สัปดาห์',
-      'เปิดการแจ้งเตือนผ่าน LINE เพื่อรับข้อความทันทีที่สถานะเปลี่ยนเป็น "พร้อมรับเอกสาร"',
-    ];
-    suggestedReasonId = (answers.q3_referral_schedule ?? 0) >= 2 ? 'treatment' : 'insurance_submit';
-  }
-
-  return {
-    respondentName: respondentName.trim() || 'ผู้รับบริการ',
-    answers,
-    totalScore,
-    maxScore,
-    level,
-    emoji,
-    title,
-    summary,
-    recommendations,
-    suggestedReasonId,
-  };
-}
 
 export function computeDailySummary(
   requests: MedicalRecordRequest[],

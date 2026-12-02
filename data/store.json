@@ -1,6 +1,29 @@
 {
   "members": [
     {
+      "id": "MEM-19CD7EEE",
+      "fullName": "สมหญิง รักษ์พิจิตร",
+      "nationalId": "1101700203450",
+      "maskedNationalId": "1-1017-XXXXX-45-0",
+      "phone": "0891112233",
+      "email": "member_verify@phichit.test",
+      "lineUserId": "line_pch_test99",
+      "memberStatus": "pending_verify",
+      "statusNote": "อยู่ระหว่างตรวจสอบเอกสารบัตรประชาชน",
+      "pdpaAccepted": true,
+      "twoFactorEnabled": false,
+      "knownDevices": [
+        {
+          "fingerprint": "dev-6b5d505d",
+          "label": "Google Chrome on Linux (1440x900)",
+          "firstSeenAt": "2026-12-02T17:10:55.520Z",
+          "lastSeenAt": "2026-12-02T17:11:20.184Z"
+        }
+      ],
+      "createdAt": "2026-12-02T17:10:55.520Z",
+      "passwordHash": "b951236266ea97ba1ef657c7a6fc8006:2219894d41a7f717d0f4499736ea72fe530cf0e0033ed1e21ea50f53541ad310ef18ea644c79937b30798c15f9a8002ec51e38cd9a582fbfd4a02cb10b2c34dc"
+    },
+    {
       "id": "MEM-DE8E1F65",
       "fullName": "นางสาวทดสอบ สมาชิกใหม่",
       "nationalId": "1101700207013",
@@ -19,7 +42,8 @@
         }
       ],
       "createdAt": "2026-12-02T08:24:40.816Z",
-      "passwordHash": "f92b49cce9d957a60fc2da891d809ae4:5bcb73d2b8d28999aaaf54cb543a52e14e4855b33ee65bf2d87899daf9b3218e335b2fb6aa72485f866be96cba66c84cc8694a646723b4bd7b00559888a28112"
+      "passwordHash": "f92b49cce9d957a60fc2da891d809ae4:5bcb73d2b8d28999aaaf54cb543a52e14e4855b33ee65bf2d87899daf9b3218e335b2fb6aa72485f866be96cba66c84cc8694a646723b4bd7b00559888a28112",
+      "memberStatus": "active"
     }
   ],
   "admins": [
@@ -33,13 +57,13 @@
       "phone": "0890000001",
       "lineId": "@pch_admin01",
       "avatarUrl": "/src/assets/images/officer_avatar_portrait_1796199182323.jpg",
-      "twoFactorEnabled": true,
+      "twoFactorEnabled": false,
       "knownDevices": [
         {
           "fingerprint": "dev-6b5d505d",
           "label": "Google Chrome on Linux (1440x900)",
           "firstSeenAt": "2026-12-02T08:24:41.620Z",
-          "lastSeenAt": "2026-12-02T09:52:57.996Z"
+          "lastSeenAt": "2026-12-02T17:11:37.900Z"
         },
         {
           "fingerprint": "dev-8643513",
@@ -61,10 +85,17 @@
       "phone": "0890000099",
       "lineId": "@pch_admin02",
       "avatarUrl": "/src/assets/images/officer_avatar_portrait_1796199182323.jpg",
-      "twoFactorEnabled": true,
-      "knownDevices": [],
-      "updatedAt": "2026-12-02T08:26:53.923Z",
-      "passwordHash": "862883777a7660738e98028b0edc9249:035258f177ccabdc0f9f8c526221060b11e2c3f1c116789806883e95db1b66eb03dd79ec7191ce584ad4e2dce2185803aea5d8f16a54b73548dacb9af12591fd"
+      "twoFactorEnabled": false,
+      "knownDevices": [
+        {
+          "fingerprint": "dev-6b5d505d",
+          "label": "Google Chrome on Linux (1440x900)",
+          "firstSeenAt": "2026-12-02T17:14:51.012Z",
+          "lastSeenAt": "2026-12-02T17:14:51.012Z"
+        }
+      ],
+      "updatedAt": "2026-12-02T17:12:48.793Z",
+      "passwordHash": "17cca2cbd7e93f0fef90e51464d8ae39:a2a589bbb2e9890b41664b82ac966fb3875197a65936b9e533b18ed8f2557be912d3f00880884e62dcc987e5f9824055f75e242631b3da28df26d8c0aa5c9b69"
     },
     {
       "id": "admin03",
@@ -76,7 +107,7 @@
       "phone": "0890000003",
       "lineId": "@pch_admin03",
       "avatarUrl": "/src/assets/images/officer_avatar_portrait_1796199182323.jpg",
-      "twoFactorEnabled": true,
+      "twoFactorEnabled": false,
       "knownDevices": [],
       "updatedAt": "2026-12-02T08:23:12.879Z",
       "passwordHash": "46c0134a16a26168ffa7e29c4d4bdf55:7b8e1d60fe0d24798a43577ba5219061de10252a829efd2371b3dfbd6538640b5f9265a8b861f0d47fb8ef4c38716b26185ca43c8ea12d21863591866dcea810"
@@ -91,7 +122,7 @@
       "phone": "0890000004",
       "lineId": "@pch_admin04",
       "avatarUrl": "/src/assets/images/officer_avatar_portrait_1796199182323.jpg",
-      "twoFactorEnabled": true,
+      "twoFactorEnabled": false,
       "knownDevices": [],
       "updatedAt": "2026-12-02T08:23:12.879Z",
       "passwordHash": "a1fa8e0be3f6ac4c348123e2148226c1:b010d0cd2b138c189e8886df21e660609df09b0bd8b764d2a8c4a3496339d5eb5948019e8141dc26803ae2f0bd47e5320195999670228bbfda3586d84e71c316"
@@ -106,7 +137,7 @@
       "phone": "0890000005",
       "lineId": "@pch_admin05",
       "avatarUrl": "/src/assets/images/officer_avatar_portrait_1796199182323.jpg",
-      "twoFactorEnabled": true,
+      "twoFactorEnabled": false,
       "knownDevices": [],
       "updatedAt": "2026-12-02T08:23:12.879Z",
       "passwordHash": "da6fd8cf831e02ab0f7aa4916e1f9666:b8344de97382707008e4f7086bd4514cfa5bd52ce83574261a97a849f50102ffc66d517ceaa6417b3c9d1daffa2deb230b43ecda2355f80bf7f829ded66dcb49"
@@ -121,7 +152,7 @@
       "phone": "0890000006",
       "lineId": "@pch_admin06",
       "avatarUrl": "/src/assets/images/officer_avatar_portrait_1796199182323.jpg",
-      "twoFactorEnabled": true,
+      "twoFactorEnabled": false,
       "knownDevices": [],
       "updatedAt": "2026-12-02T08:23:12.879Z",
       "passwordHash": "810afd1109dfb7aa8c916fe6ed66bc52:7b7047b5b9af13089f6a6c9bb3801a1ae5b1d78e3d5ff1f9c70ba8355d8c8b05372c9731dd808b7415abfc8ec78680ad56265bcf5e9295c0d2ee14d524cd9225"
@@ -541,6 +572,17 @@
   ],
   "satisfaction": [
     {
+      "id": "SAT-CE042BAF",
+      "respondentName": "ทดสอบ พิจิตร",
+      "easeOfUse": 5,
+      "speed": 5,
+      "clarity": 5,
+      "securityTrust": 5,
+      "overall": 4,
+      "comment": "ระบบ Emoji ใช้งานง่าย รวดเร็วมาก",
+      "createdAt": "2026-12-02T17:10:21.069Z"
+    },
+    {
       "id": "SAT-613FA63C",
       "respondentName": "คุณทดลอง ความพึงพอใจ",
       "easeOfUse": 5,
@@ -602,6 +644,33 @@
   ],
   "lineLogs": [
     {
+      "id": "LINE-7c06cde0",
+      "recipient": "นายธนากร ศรีสุข",
+      "recipientLineId": "@pch_admin02",
+      "category": "security_alert",
+      "message": "[รพ.พิจิตร] ตรวจพบการเข้าสู่ระบบผู้ดูแล (admin02) จากอุปกรณ์ใหม่: Google Chrome on Linux (1440x900)",
+      "deliveryMode": "simulated_gateway",
+      "timestamp": "2026-12-02T17:14:51.085Z"
+    },
+    {
+      "id": "LINE-5b9f182b",
+      "recipient": "สมหญิง รักษ์พิจิตร",
+      "recipientLineId": "line_pch_test99",
+      "category": "member_status",
+      "message": "[โรงพยาบาลพิจิตร] สถานะบัญชีสมาชิกของคุณ (สมหญิง รักษ์พิจิตร) อัปเดตเป็น: รอเจ้าหน้าที่ตรวจสอบ — อยู่ระหว่างตรวจสอบเอกสารบัตรประชาชน",
+      "deliveryMode": "simulated_gateway",
+      "timestamp": "2026-12-02T17:12:05.916Z"
+    },
+    {
+      "id": "LINE-90adb541",
+      "recipient": "สมหญิง รักษ์พิจิตร",
+      "recipientLineId": "line_pch_test99",
+      "category": "member_status",
+      "message": "[โรงพยาบาลพิจิตร] ยินดีต้อนรับคุณ สมหญิง รักษ์พิจิตร ลงทะเบียนสมาชิกสำเร็จ ระบบจะแจ้งเตือนความคืบหน้าคำขอประวัติการรักษาผ่าน LINE นี้",
+      "deliveryMode": "simulated_gateway",
+      "timestamp": "2026-12-02T17:10:55.606Z"
+    },
+    {
       "id": "LINE-2efc35c9",
       "recipient": "พว.กัญญา พนม (หัวหน้างานเวชระเบียน)",
       "category": "security_alert",
@@ -656,6 +725,28 @@
   ],
   "securityAlerts": [
     {
+      "id": "ALT-697bffe9",
+      "userId": "admin02",
+      "roleType": "admin",
+      "usernameOrEmail": "admin02",
+      "alertType": "new_device_login",
+      "deviceLabel": "Google Chrome on Linux (1440x900)",
+      "message": "ตรวจพบการเข้าสู่ระบบผู้ดูแล (admin02) จากอุปกรณ์ใหม่: Google Chrome on Linux (1440x900)",
+      "timestamp": "2026-12-02T17:14:51.012Z",
+      "read": false
+    },
+    {
+      "id": "ALT-a5a8cbeb",
+      "userId": "admin02",
+      "roleType": "admin",
+      "usernameOrEmail": "admin02",
+      "alertType": "password_changed",
+      "deviceLabel": "Google Chrome on Linux (1440x900)",
+      "message": "ตั้ง/เปลี่ยนรหัสผ่านผู้ดูแล admin02 เรียบร้อยแล้ว",
+      "timestamp": "2026-12-02T17:12:48.793Z",
+      "read": false
+    },
+    {
       "id": "ALT-387a9c50",
       "userId": "admin01",
       "roleType": "admin",
@@ -690,5 +781,98 @@
       "syncedToSheets": false
     }
   ],
-  "lastAutoBackupDate": "2026-12-02"
+  "lastAutoBackupDate": "2026-12-02",
+  "activityLogs": [
+    {
+      "id": "ACT-D10E16E8",
+      "timestamp": "2026-12-02T17:14:51.085Z",
+      "category": "auth_login",
+      "actorRole": "admin",
+      "actorIdentifier": "admin02",
+      "email": "admin02@pch-records.local",
+      "summary": "ผู้ดูแลระบบ admin02 (นายธนากร ศรีสุข) เข้าสู่ระบบโดยตรง (ไม่มี 2FA)",
+      "deviceLabel": "Google Chrome on Linux (1440x900)"
+    },
+    {
+      "id": "ACT-115F9FB1",
+      "timestamp": "2026-12-02T17:12:48.793Z",
+      "category": "admin_password",
+      "actorRole": "admin",
+      "actorIdentifier": "admin01",
+      "email": "admin02@pch-records.local",
+      "summary": "admin01 ตั้งรหัสผ่านใหม่ให้บัญชีผู้ดูแล admin02",
+      "deviceLabel": "Google Chrome on Linux (1440x900)"
+    },
+    {
+      "id": "ACT-18B4DE19",
+      "timestamp": "2026-12-02T17:12:05.917Z",
+      "category": "member_status",
+      "actorRole": "admin",
+      "actorIdentifier": "admin01",
+      "email": "member_verify@phichit.test",
+      "summary": "อัปเดตสถานะสมาชิก สมหญิง รักษ์พิจิตร (MEM-19CD7EEE) เป็น \"รอเจ้าหน้าที่ตรวจสอบ\" · แจ้งกลับ LINE (line_pch_test99)",
+      "deviceLabel": "Google Chrome on Linux (1440x900)"
+    },
+    {
+      "id": "ACT-470C40F5",
+      "timestamp": "2026-12-02T17:11:37.944Z",
+      "category": "auth_login",
+      "actorRole": "admin",
+      "actorIdentifier": "admin01",
+      "email": "admin01@pch-records.local",
+      "summary": "ผู้ดูแลระบบ admin01 (พว.กัญญา พนม (หัวหน้างานเวชระเบียน)) เข้าสู่ระบบโดยตรง (ไม่มี 2FA)",
+      "deviceLabel": "Google Chrome on Linux (1440x900)"
+    },
+    {
+      "id": "ACT-C3A4DDE1",
+      "timestamp": "2026-12-02T17:11:20.244Z",
+      "category": "auth_login",
+      "actorRole": "member",
+      "actorIdentifier": "MEM-19CD7EEE",
+      "email": "member_verify@phichit.test",
+      "summary": "สมาชิก สมหญิง รักษ์พิจิตร เข้าสู่ระบบสำเร็จ",
+      "deviceLabel": "Google Chrome on Linux (1440x900)"
+    },
+    {
+      "id": "ACT-C46D6D2F",
+      "timestamp": "2026-12-02T17:11:03.039Z",
+      "category": "auth_logout",
+      "actorRole": "member",
+      "actorIdentifier": "member_verify@phichit.test",
+      "email": "member_verify@phichit.test",
+      "summary": "สมาชิก member_verify@phichit.test ออกจากระบบ",
+      "deviceLabel": "Google Chrome on Linux (1440x900)"
+    },
+    {
+      "id": "ACT-71CABBE3",
+      "timestamp": "2026-12-02T17:10:55.606Z",
+      "category": "notification",
+      "actorRole": "system",
+      "actorIdentifier": "MEM-19CD7EEE",
+      "email": "mrs68itsarapong.kee@kmpht.ac.th",
+      "summary": "ส่งข้อความต้อนรับทาง LINE ไปยัง สมหญิง รักษ์พิจิตร (line_pch_test99)",
+      "deviceLabel": "LINE Gateway"
+    },
+    {
+      "id": "ACT-BBAF1734",
+      "timestamp": "2026-12-02T17:10:55.606Z",
+      "category": "auth_register",
+      "actorRole": "member",
+      "actorIdentifier": "MEM-19CD7EEE",
+      "email": "member_verify@phichit.test",
+      "summary": "สมัครสมาชิกใหม่: สมหญิง รักษ์พิจิตร (LINE: line_pch_test99)",
+      "deviceLabel": "Google Chrome on Linux (1440x900)"
+    },
+    {
+      "id": "ACT-8FFA52D8",
+      "timestamp": "2026-12-02T17:10:21.069Z",
+      "category": "satisfaction",
+      "actorRole": "member",
+      "actorIdentifier": "ทดสอบ พิจิตร",
+      "summary": "ส่งแบบประเมินความพึงพอใจ 4/5 (😊 พึงพอใจมาก)",
+      "deviceLabel": "เว็บแอป รพ.พิจิตร"
+    }
+  ],
+  "linkedOwnerEmail": "mrs68itsarapong.kee@kmpht.ac.th",
+  "lineOaId": "@pch_medrecords"
 }
