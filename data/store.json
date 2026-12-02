@@ -1,0 +1,694 @@
+{
+  "members": [
+    {
+      "id": "MEM-DE8E1F65",
+      "fullName": "นางสาวทดสอบ สมาชิกใหม่",
+      "nationalId": "1101700207013",
+      "maskedNationalId": "1-1017-XXXXX-01-3",
+      "phone": "0891112233",
+      "email": "member_1796199880628@example.com",
+      "lineUserId": "",
+      "pdpaAccepted": true,
+      "twoFactorEnabled": true,
+      "knownDevices": [
+        {
+          "fingerprint": "dev-6b5d505d",
+          "label": "Google Chrome on Linux (1440x900)",
+          "firstSeenAt": "2026-12-02T08:24:40.816Z",
+          "lastSeenAt": "2026-12-02T08:24:40.816Z"
+        }
+      ],
+      "createdAt": "2026-12-02T08:24:40.816Z",
+      "passwordHash": "f92b49cce9d957a60fc2da891d809ae4:5bcb73d2b8d28999aaaf54cb543a52e14e4855b33ee65bf2d87899daf9b3218e335b2fb6aa72485f866be96cba66c84cc8694a646723b4bd7b00559888a28112"
+    }
+  ],
+  "admins": [
+    {
+      "id": "admin01",
+      "username": "admin01",
+      "fullName": "พว.กัญญา พนม (หัวหน้างานเวชระเบียน)",
+      "roleTitle": "หัวหน้าผู้ดูแลระบบ (Super Admin)",
+      "department": "กลุ่มงานเวชระเบียนและสถิติ",
+      "email": "admin01@pch-records.local",
+      "phone": "0890000001",
+      "lineId": "@pch_admin01",
+      "avatarUrl": "/src/assets/images/officer_avatar_portrait_1796199182323.jpg",
+      "twoFactorEnabled": true,
+      "knownDevices": [
+        {
+          "fingerprint": "dev-6b5d505d",
+          "label": "Google Chrome on Linux (1440x900)",
+          "firstSeenAt": "2026-12-02T08:24:41.620Z",
+          "lastSeenAt": "2026-12-02T09:52:57.996Z"
+        },
+        {
+          "fingerprint": "dev-8643513",
+          "label": "Google Chrome on Linux (1280x720)",
+          "firstSeenAt": "2026-12-02T08:55:41.935Z",
+          "lastSeenAt": "2026-12-02T08:55:41.935Z"
+        }
+      ],
+      "updatedAt": "2026-12-02T08:23:12.879Z",
+      "passwordHash": "5670b5f36131f17e4fd49051ab277734:483712a614156a9469160f9913969102606071710dbc682c972d542ca43eaa2d3a619ddd65713d044687f5370256cb2851f0caf6d96f2802fd129d2e9efe5263"
+    },
+    {
+      "id": "admin02",
+      "username": "admin02",
+      "fullName": "นายธนากร ศรีสุข",
+      "roleTitle": "เจ้าหน้าที่ตรวจสอบคำร้อง 1",
+      "department": "หน่วยบริการขอประวัติผู้ป่วยนอก",
+      "email": "admin02@pch-records.local",
+      "phone": "0890000099",
+      "lineId": "@pch_admin02",
+      "avatarUrl": "/src/assets/images/officer_avatar_portrait_1796199182323.jpg",
+      "twoFactorEnabled": true,
+      "knownDevices": [],
+      "updatedAt": "2026-12-02T08:26:53.923Z",
+      "passwordHash": "862883777a7660738e98028b0edc9249:035258f177ccabdc0f9f8c526221060b11e2c3f1c116789806883e95db1b66eb03dd79ec7191ce584ad4e2dce2185803aea5d8f16a54b73548dacb9af12591fd"
+    },
+    {
+      "id": "admin03",
+      "username": "admin03",
+      "fullName": "นางสาวณัฐธิดา วงศ์คำ",
+      "roleTitle": "เจ้าหน้าที่ตรวจสอบคำร้อง 2",
+      "department": "หน่วยบริการขอประวัติผู้ป่วยใน",
+      "email": "admin03@pch-records.local",
+      "phone": "0890000003",
+      "lineId": "@pch_admin03",
+      "avatarUrl": "/src/assets/images/officer_avatar_portrait_1796199182323.jpg",
+      "twoFactorEnabled": true,
+      "knownDevices": [],
+      "updatedAt": "2026-12-02T08:23:12.879Z",
+      "passwordHash": "46c0134a16a26168ffa7e29c4d4bdf55:7b8e1d60fe0d24798a43577ba5219061de10252a829efd2371b3dfbd6538640b5f9265a8b861f0d47fb8ef4c38716b26185ca43c8ea12d21863591866dcea810"
+    },
+    {
+      "id": "admin04",
+      "username": "admin04",
+      "fullName": "นายพิชัย รัตนมณี",
+      "roleTitle": "เจ้าหน้าที่จัดทำสำเนาเวชระเบียน",
+      "department": "งานจัดเก็บและสแกนเวชระเบียน",
+      "email": "admin04@pch-records.local",
+      "phone": "0890000004",
+      "lineId": "@pch_admin04",
+      "avatarUrl": "/src/assets/images/officer_avatar_portrait_1796199182323.jpg",
+      "twoFactorEnabled": true,
+      "knownDevices": [],
+      "updatedAt": "2026-12-02T08:23:12.879Z",
+      "passwordHash": "a1fa8e0be3f6ac4c348123e2148226c1:b010d0cd2b138c189e8886df21e660609df09b0bd8b764d2a8c4a3496339d5eb5948019e8141dc26803ae2f0bd47e5320195999670228bbfda3586d84e71c316"
+    },
+    {
+      "id": "admin05",
+      "username": "admin05",
+      "fullName": "นางสาวสุภาวดี แก้วใส",
+      "roleTitle": "เจ้าหน้าที่การเงินและไปรษณีย์",
+      "department": "งานจัดส่งเอกสารและค่าธรรมเนียม",
+      "email": "admin05@pch-records.local",
+      "phone": "0890000005",
+      "lineId": "@pch_admin05",
+      "avatarUrl": "/src/assets/images/officer_avatar_portrait_1796199182323.jpg",
+      "twoFactorEnabled": true,
+      "knownDevices": [],
+      "updatedAt": "2026-12-02T08:23:12.879Z",
+      "passwordHash": "da6fd8cf831e02ab0f7aa4916e1f9666:b8344de97382707008e4f7086bd4514cfa5bd52ce83574261a97a849f50102ffc66d517ceaa6417b3c9d1daffa2deb230b43ecda2355f80bf7f829ded66dcb49"
+    },
+    {
+      "id": "admin06",
+      "username": "admin06",
+      "fullName": "นายวรพล อินทร์ทอง",
+      "roleTitle": "เจ้าหน้าที่คุณภาพและความปลอดภัย PDCA",
+      "department": "ศูนย์คุณภาพและคุ้มครองข้อมูลส่วนบุคคล",
+      "email": "admin06@pch-records.local",
+      "phone": "0890000006",
+      "lineId": "@pch_admin06",
+      "avatarUrl": "/src/assets/images/officer_avatar_portrait_1796199182323.jpg",
+      "twoFactorEnabled": true,
+      "knownDevices": [],
+      "updatedAt": "2026-12-02T08:23:12.879Z",
+      "passwordHash": "810afd1109dfb7aa8c916fe6ed66bc52:7b7047b5b9af13089f6a6c9bb3801a1ae5b1d78e3d5ff1f9c70ba8355d8c8b05372c9731dd808b7415abfc8ec78680ad56265bcf5e9295c0d2ee14d524cd9225"
+    }
+  ],
+  "requests": [
+    {
+      "id": "req-6c5672ea",
+      "requestCode": "MR-2026-0004",
+      "applicantName": "ทดสอบ ระบบอัตโนมัติ",
+      "nationalId": "1101700207013",
+      "maskedNationalId": "1-1017-XXXXX-01-3",
+      "phone": "0812345678",
+      "email": "test.auto@example.com",
+      "lineUserId": "",
+      "reasonId": "life_insurance",
+      "reasonLabel": "เพื่อประกอบการทำประกันชีวิต",
+      "feeBaht": 300,
+      "businessDays": 3,
+      "estimatedReadyDate": "2026-12-07",
+      "deliveryMethod": "mail",
+      "postalAddress": "123/4 ถนนพหลโยธิน กรุงเทพมหานคร",
+      "postalCode": "10400",
+      "isProxy": true,
+      "proxyName": "สมศรี ผู้รับแทน",
+      "proxyNationalId": "1101700207013",
+      "proxyRelationship": "มารดา",
+      "attachments": {
+        "requestFormFile": {
+          "name": "test-doc.pdf",
+          "size": 47,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0Y="
+        },
+        "consentFormFile": {
+          "name": "test-doc.pdf",
+          "size": 47,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0Y="
+        },
+        "idCardCopyFile": {
+          "name": "test-doc.pdf",
+          "size": 47,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0Y="
+        },
+        "proxyIdCardFile": {
+          "name": "test-doc.pdf",
+          "size": 47,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0Y="
+        },
+        "proxyConsentAuthFile": {
+          "name": "test-doc.pdf",
+          "size": 47,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0Y="
+        },
+        "medicalRecordCopyFormFile": {
+          "name": "test-doc.pdf",
+          "size": 47,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0Y="
+        },
+        "requesterIdCardFile": {
+          "name": "test-doc.pdf",
+          "size": 47,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0Y="
+        }
+      },
+      "status": "shipped",
+      "history": [
+        {
+          "status": "submitted",
+          "timestamp": "2026-12-02T08:24:13.467Z",
+          "note": "ยื่นคำขอประวัติการรักษาผ่านระบบออนไลน์สำเร็จ",
+          "updatedBy": "ผู้ยื่นคำขอ"
+        },
+        {
+          "status": "shipped",
+          "timestamp": "2026-12-02T08:26:02.912Z",
+          "note": "จัดส่ง EMS เรียบร้อยแล้ว",
+          "updatedBy": "admin01"
+        },
+        {
+          "status": "shipped",
+          "timestamp": "2026-12-02T08:26:53.591Z",
+          "note": "จัดส่ง EMS เรียบร้อยแล้ว",
+          "updatedBy": "admin01"
+        }
+      ],
+      "createdAt": "2026-12-02T08:24:13.467Z",
+      "updatedAt": "2026-12-02T08:26:53.591Z",
+      "adminNote": "จัดส่ง EMS เรียบร้อยแล้ว",
+      "trackingNumber": "EF998877665TH"
+    },
+    {
+      "id": "req-seed-1",
+      "requestCode": "MR-2026-0001",
+      "applicantName": "สมชาย วัฒนากูล",
+      "nationalId": "1101700207013",
+      "maskedNationalId": "1-1017-XXXXX-01-3",
+      "phone": "0812345678",
+      "email": "somchai.w@example.com",
+      "lineUserId": "U_somchai_01",
+      "reasonId": "treatment",
+      "reasonLabel": "เพื่อการรักษาต่อ",
+      "feeBaht": 50,
+      "businessDays": 3,
+      "estimatedReadyDate": "2026-12-07",
+      "deliveryMethod": "self",
+      "isProxy": false,
+      "attachments": {
+        "requestFormFile": {
+          "name": "sample-document.pdf",
+          "size": 24576,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
+        },
+        "consentFormFile": {
+          "name": "sample-document.pdf",
+          "size": 24576,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
+        },
+        "idCardCopyFile": {
+          "name": "sample-document.pdf",
+          "size": 24576,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
+        }
+      },
+      "status": "ready",
+      "adminNote": "จัดทำสำเนาเรียบร้อย ติดต่อรับได้ที่ช่องบริการเวชระเบียน 2",
+      "history": [
+        {
+          "status": "submitted",
+          "timestamp": "2026-12-02T08:23:12.878Z",
+          "note": "ผู้ยื่นส่งคำร้องผ่านระบบออนไลน์",
+          "updatedBy": "ระบบอัตโนมัติ"
+        },
+        {
+          "status": "verifying",
+          "timestamp": "2026-12-02T08:23:12.878Z",
+          "note": "ตรวจสอบเอกสารครบถ้วน",
+          "updatedBy": "admin02"
+        },
+        {
+          "status": "preparing",
+          "timestamp": "2026-12-02T08:23:12.878Z",
+          "note": "กำลังจัดทำสำเนาเวชระเบียน",
+          "updatedBy": "admin04"
+        },
+        {
+          "status": "ready",
+          "timestamp": "2026-12-02T08:23:12.878Z",
+          "note": "เอกสารพร้อมให้ติดต่อรับแล้ว",
+          "updatedBy": "admin01"
+        }
+      ],
+      "createdAt": "2026-12-02T08:23:12.878Z",
+      "updatedAt": "2026-12-02T08:23:12.878Z",
+      "syncedToSheets": true
+    },
+    {
+      "id": "req-seed-2",
+      "requestCode": "MR-2026-0002",
+      "applicantName": "สุดารัตน์ มณีโชติ",
+      "nationalId": "1101700207013",
+      "maskedNationalId": "1-1017-XXXXX-01-3",
+      "phone": "0898765432",
+      "email": "sudarat.m@example.com",
+      "reasonId": "life_insurance",
+      "reasonLabel": "เพื่อประกอบการทำประกันชีวิต",
+      "feeBaht": 300,
+      "businessDays": 3,
+      "estimatedReadyDate": "2026-12-07",
+      "deliveryMethod": "mail",
+      "postalAddress": "142/8 หมู่ 4 ตำบลในเมือง อำเภอเมือง จังหวัดเพชรบูรณ์",
+      "postalCode": "67000",
+      "isProxy": true,
+      "proxyName": "กิตติพงษ์ มณีโชติ",
+      "proxyNationalId": "1101700207013",
+      "proxyRelationship": "บิดา",
+      "attachments": {
+        "requestFormFile": {
+          "name": "sample-document.pdf",
+          "size": 24576,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
+        },
+        "consentFormFile": {
+          "name": "sample-document.pdf",
+          "size": 24576,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
+        },
+        "idCardCopyFile": {
+          "name": "sample-document.pdf",
+          "size": 24576,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
+        },
+        "proxyIdCardFile": {
+          "name": "sample-document.pdf",
+          "size": 24576,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
+        },
+        "proxyConsentAuthFile": {
+          "name": "sample-document.pdf",
+          "size": 24576,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
+        },
+        "medicalRecordCopyFormFile": {
+          "name": "sample-document.pdf",
+          "size": 24576,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
+        },
+        "requesterIdCardFile": {
+          "name": "sample-document.pdf",
+          "size": 24576,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
+        }
+      },
+      "status": "preparing",
+      "adminNote": "กำลังคัดลอกประวัติผู้ป่วยในและตรวจสอบลายเซ็นมอบอำนาจ",
+      "history": [
+        {
+          "status": "submitted",
+          "timestamp": "2026-12-02T08:23:12.878Z",
+          "note": "ยื่นคำขอพร้อมเอกสารมอบอำนาจ 4 รายการ",
+          "updatedBy": "ระบบอัตโนมัติ"
+        },
+        {
+          "status": "verifying",
+          "timestamp": "2026-12-02T08:23:12.878Z",
+          "note": "เอกสารถูกต้องครบถ้วน",
+          "updatedBy": "admin03"
+        },
+        {
+          "status": "preparing",
+          "timestamp": "2026-12-02T08:23:12.878Z",
+          "note": "อยู่ระหว่างจัดทำสำเนาเวชระเบียน",
+          "updatedBy": "admin04"
+        }
+      ],
+      "createdAt": "2026-12-02T08:23:12.878Z",
+      "updatedAt": "2026-12-02T08:23:12.878Z",
+      "syncedToSheets": true
+    },
+    {
+      "id": "req-seed-3",
+      "requestCode": "MR-2026-0003",
+      "applicantName": "ประเสริฐ ทองคำ",
+      "nationalId": "1101700207013",
+      "maskedNationalId": "1-1017-XXXXX-01-3",
+      "phone": "0865554433",
+      "email": "prasert.t@example.com",
+      "reasonId": "insurance_submit",
+      "reasonLabel": "ยื่นบริษัทประกัน",
+      "feeBaht": 300,
+      "businessDays": 15,
+      "estimatedReadyDate": "2026-12-23",
+      "deliveryMethod": "mail",
+      "postalAddress": "88 ถนนสระบุรี-หล่มสัก อำเภอเมือง จังหวัดเพชรบูรณ์",
+      "postalCode": "67000",
+      "isProxy": false,
+      "attachments": {
+        "requestFormFile": {
+          "name": "sample-document.pdf",
+          "size": 24576,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
+        },
+        "consentFormFile": {
+          "name": "sample-document.pdf",
+          "size": 24576,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
+        },
+        "idCardCopyFile": {
+          "name": "sample-document.pdf",
+          "size": 24576,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
+        }
+      },
+      "status": "verifying",
+      "adminNote": "อยู่ระหว่างตรวจสอบรายละเอียดกรมธรรม์และแบบฟอร์ม",
+      "history": [
+        {
+          "status": "submitted",
+          "timestamp": "2026-12-02T08:23:12.878Z",
+          "note": "ยื่นคำร้องผ่านระบบออนไลน์",
+          "updatedBy": "ระบบอัตโนมัติ"
+        },
+        {
+          "status": "verifying",
+          "timestamp": "2026-12-02T08:23:12.878Z",
+          "note": "เจ้าหน้าที่กำลังตรวจสอบไฟล์แนบ",
+          "updatedBy": "admin02"
+        }
+      ],
+      "createdAt": "2026-12-02T08:23:12.878Z",
+      "updatedAt": "2026-12-02T08:23:12.878Z",
+      "syncedToSheets": true
+    }
+  ],
+  "evaluations": [
+    {
+      "id": "EVAL-5B4F15D2",
+      "respondentName": "คุณทดลอง ประเมินผล",
+      "answers": {
+        "q1_symptom_urgency": 3,
+        "q2_chronic_risk": 0,
+        "q3_referral_schedule": 3,
+        "q4_document_complexity": 0,
+        "q5_mobility_proxy": 3,
+        "q6_doc_readiness": 3
+      },
+      "totalScore": 12,
+      "maxScore": 18,
+      "level": "urgent",
+      "emoji": "🔴",
+      "title": "ความเร่งด่วนสูง — แนะนำติดต่อประสานงานเวชระเบียนทันที",
+      "summary": "พบปัจจัยด้านอาการเร่งด่วน นัดหมายแพทย์ใกล้ถึง หรือขอบเขตเวชระเบียนซับซ้อน ควรยื่นคำร้องพร้อมแจ้งเจ้าหน้าที่ตรวจสอบเป็นกรณีเร่งด่วน",
+      "recommendations": [
+        "เลือกเหตุผล \"เพื่อการรักษาต่อ\" (ค่าธรรมเนียม 50 บาท · 3 วันทำการ) และแนบใบนัดแพทย์ถ้ามี",
+        "หากผู้ป่วยเดินทางไม่สะดวก ให้เปิดใช้ตัวเลือก \"มอบอำนาจให้ผู้มารับแทน\" และแนบเอกสารประกอบให้ครบ 4 รายการ",
+        "หลังยื่นคำขอ กรุณาติดตามสถานะเรียลไทม์หรือติดต่อเคาน์เตอร์เวชระเบียนเพื่อแจ้งรหัสคำขอเร่งด่วน"
+      ],
+      "suggestedReasonId": "treatment",
+      "createdAt": "2026-12-02T08:24:36.383Z"
+    },
+    {
+      "id": "EVAL-2B55C39C",
+      "respondentName": "คุณทดลอง ประเมินผล",
+      "answers": {
+        "q1_symptom_urgency": 3,
+        "q2_chronic_risk": 0,
+        "q3_referral_schedule": 3,
+        "q4_document_complexity": 0,
+        "q5_mobility_proxy": 3,
+        "q6_doc_readiness": 3
+      },
+      "totalScore": 12,
+      "maxScore": 18,
+      "level": "urgent",
+      "emoji": "🔴",
+      "title": "ความเร่งด่วนสูง — แนะนำติดต่อประสานงานเวชระเบียนทันที",
+      "summary": "พบปัจจัยด้านอาการเร่งด่วน นัดหมายแพทย์ใกล้ถึง หรือขอบเขตเวชระเบียนซับซ้อน ควรยื่นคำร้องพร้อมแจ้งเจ้าหน้าที่ตรวจสอบเป็นกรณีเร่งด่วน",
+      "recommendations": [
+        "เลือกเหตุผล \"เพื่อการรักษาต่อ\" (ค่าธรรมเนียม 50 บาท · 3 วันทำการ) และแนบใบนัดแพทย์ถ้ามี",
+        "หากผู้ป่วยเดินทางไม่สะดวก ให้เปิดใช้ตัวเลือก \"มอบอำนาจให้ผู้มารับแทน\" และแนบเอกสารประกอบให้ครบ 4 รายการ",
+        "หลังยื่นคำขอ กรุณาติดตามสถานะเรียลไทม์หรือติดต่อเคาน์เตอร์เวชระเบียนเพื่อแจ้งรหัสคำขอเร่งด่วน"
+      ],
+      "suggestedReasonId": "treatment",
+      "createdAt": "2026-12-02T08:24:14.833Z"
+    },
+    {
+      "id": "eval-seed-1",
+      "respondentName": "สมชาย วัฒนากูล",
+      "nationalIdMasked": "1-1017-XXXXX-01-3",
+      "answers": {
+        "q1_symptom_urgency": 0,
+        "q2_chronic_risk": 1,
+        "q3_referral_schedule": 2,
+        "q4_document_complexity": 0,
+        "q5_mobility_proxy": 0,
+        "q6_doc_readiness": 0
+      },
+      "totalScore": 3,
+      "maxScore": 18,
+      "level": "normal",
+      "emoji": "🟢",
+      "title": "พร้อมยื่นคำร้องระดับมาตรฐาน (ความเร่งด่วนปกติ)",
+      "summary": "สภาพอาการและเอกสารเบื้องต้นอยู่ในเกณฑ์ปกติ สามารถยื่นคำขอประวัติการรักษาตามรอบระยะเวลาทำการมาตรฐาน 3 วันทำการได้อย่างราบรื่น",
+      "recommendations": [
+        "ดาวน์โหลดและกรอกใบคำร้องขอประวัติการรักษา + หนังสือยินยอมให้ครบถ้วนก่อนแนบไฟล์",
+        "บันทึกเลขที่คำขอเพื่อติดตามสถานะแบบเรียลไทม์"
+      ],
+      "suggestedReasonId": "treatment",
+      "createdAt": "2026-12-02T08:23:12.878Z",
+      "syncedToSheets": true
+    },
+    {
+      "id": "eval-seed-2",
+      "respondentName": "สุดารัตน์ มณีโชติ",
+      "nationalIdMasked": "1-1017-XXXXX-01-3",
+      "answers": {
+        "q1_symptom_urgency": 2,
+        "q2_chronic_risk": 1,
+        "q3_referral_schedule": 2,
+        "q4_document_complexity": 2,
+        "q5_mobility_proxy": 3,
+        "q6_doc_readiness": 1
+      },
+      "totalScore": 11,
+      "maxScore": 18,
+      "level": "moderate",
+      "emoji": "🟡",
+      "title": "ความเร่งด่วนปานกลาง — ควรเตรียมเอกสารล่วงหน้าและติดตามสถานะ",
+      "summary": "มีนัดหมายสำคัญและต้องมอบอำนาจผู้มารับแทน แนะนำให้เตรียมเอกสารมอบอำนาจให้ครบทั้ง 4 รายการ",
+      "recommendations": [
+        "แนบเอกสารประกอบการมอบอำนาจครบ 4 รายการ",
+        "เปิดรับแจ้งเตือนผ่าน LINE เพื่อทราบความคืบหน้าทันที"
+      ],
+      "suggestedReasonId": "life_insurance",
+      "createdAt": "2026-12-02T08:23:12.878Z",
+      "syncedToSheets": true
+    }
+  ],
+  "satisfaction": [
+    {
+      "id": "SAT-613FA63C",
+      "respondentName": "คุณทดลอง ความพึงพอใจ",
+      "easeOfUse": 5,
+      "speed": 5,
+      "clarity": 5,
+      "securityTrust": 5,
+      "overall": 5,
+      "comment": "ระบบใช้งานง่ายและรวดเร็วมาก",
+      "createdAt": "2026-12-02T08:24:40.134Z"
+    },
+    {
+      "id": "sat-1",
+      "respondentName": "สมชาย วัฒนากูล",
+      "easeOfUse": 5,
+      "speed": 5,
+      "clarity": 5,
+      "securityTrust": 5,
+      "overall": 5,
+      "comment": "ขั้นตอนชัดเจนมาก มีลิงก์ให้ดาวน์โหลดแบบฟอร์มครบในหน้าเดียว",
+      "createdAt": "2026-12-02T08:23:12.878Z",
+      "syncedToSheets": true
+    },
+    {
+      "id": "sat-2",
+      "respondentName": "สุดารัตน์ มณีโชติ",
+      "easeOfUse": 5,
+      "speed": 4,
+      "clarity": 5,
+      "securityTrust": 5,
+      "overall": 5,
+      "comment": "ระบบแจ้งเตือนผ่าน LINE และติดตามสถานะเรียลไทม์สะดวก ไม่ต้องโทรถามซ้ำ",
+      "createdAt": "2026-12-02T08:23:12.878Z",
+      "syncedToSheets": true
+    },
+    {
+      "id": "sat-3",
+      "respondentName": "นภาวรรณ จันทร์เพ็ญ",
+      "easeOfUse": 4,
+      "speed": 4,
+      "clarity": 5,
+      "securityTrust": 5,
+      "overall": 4,
+      "comment": "ปรับขนาดตัวอักษรใหญ่ได้ อ่านง่ายมากสำหรับผู้สูงอายุ",
+      "createdAt": "2026-12-02T08:23:12.878Z",
+      "syncedToSheets": true
+    },
+    {
+      "id": "sat-4",
+      "respondentName": "วิชัย สุขเกษม",
+      "easeOfUse": 5,
+      "speed": 5,
+      "clarity": 4,
+      "securityTrust": 5,
+      "overall": 5,
+      "comment": "มีระบบยืนยันตัวตน 2 ชั้นและแจ้งเตือนอุปกรณ์ใหม่ รู้สึกมั่นใจเรื่อง PDPA",
+      "createdAt": "2026-12-02T08:23:12.878Z",
+      "syncedToSheets": true
+    }
+  ],
+  "lineLogs": [
+    {
+      "id": "LINE-2efc35c9",
+      "recipient": "พว.กัญญา พนม (หัวหน้างานเวชระเบียน)",
+      "category": "security_alert",
+      "message": "[แจ้งเตือนความปลอดภัย PDCA] ตรวจพบการเข้าสู่ระบบผู้ดูแล (admin01) จากอุปกรณ์ใหม่: Google Chrome on Linux (1280x720)",
+      "deliveryMode": "simulated_gateway",
+      "timestamp": "2026-12-02T08:55:41.404Z"
+    },
+    {
+      "id": "LINE-ea270c3c",
+      "recipient": "ทดสอบ ระบบอัตโนมัติ",
+      "requestCode": "MR-2026-0004",
+      "category": "status_change",
+      "message": "[แจ้งเตือนสถานะคำขอ MR-2026-0004] สถานะเปลี่ยนเป็น: จัดส่งทางไปรษณีย์แล้ว · เลขพัสดุ: EF998877665TH — จัดส่ง EMS เรียบร้อยแล้ว",
+      "deliveryMode": "simulated_gateway",
+      "timestamp": "2026-12-02T08:26:53.591Z"
+    },
+    {
+      "id": "LINE-2f795c6e",
+      "recipient": "ทดสอบ ระบบอัตโนมัติ",
+      "requestCode": "MR-2026-0004",
+      "category": "status_change",
+      "message": "[แจ้งเตือนสถานะคำขอ MR-2026-0004] สถานะเปลี่ยนเป็น: จัดส่งทางไปรษณีย์แล้ว · เลขพัสดุ: EF998877665TH — จัดส่ง EMS เรียบร้อยแล้ว",
+      "deliveryMode": "simulated_gateway",
+      "timestamp": "2026-12-02T08:26:02.912Z"
+    },
+    {
+      "id": "LINE-f942499f",
+      "recipient": "พว.กัญญา พนม (หัวหน้างานเวชระเบียน)",
+      "category": "security_alert",
+      "message": "[แจ้งเตือนความปลอดภัย PDCA] ตรวจพบการเข้าสู่ระบบผู้ดูแล (admin01) จากอุปกรณ์ใหม่: Google Chrome on Linux (1440x900)",
+      "deliveryMode": "simulated_gateway",
+      "timestamp": "2026-12-02T08:24:41.469Z"
+    },
+    {
+      "id": "LINE-3f2af2e8",
+      "recipient": "ทดสอบ ระบบอัตโนมัติ",
+      "requestCode": "MR-2026-0004",
+      "category": "status_change",
+      "message": "[ยืนยันรับคำขอ MR-2026-0004] เหตุผล: เพื่อประกอบการทำประกันชีวิต · ค่าธรรมเนียม 300 บาท · กำหนดแล้วเสร็จประมาณ 2026-12-07",
+      "deliveryMode": "simulated_gateway",
+      "timestamp": "2026-12-02T08:24:13.467Z"
+    },
+    {
+      "id": "LINE-SEED-01",
+      "recipient": "สมชาย วัฒนากูล",
+      "requestCode": "MR-2026-0001",
+      "category": "status_change",
+      "message": "[แจ้งเตือนสถานะคำขอ MR-2026-0001] สถานะเปลี่ยนเป็น: พร้อมรับเอกสาร — ติดต่อรับได้ที่ช่องบริการเวชระเบียน 2",
+      "deliveryMode": "simulated_gateway",
+      "timestamp": "2026-12-02T08:23:12.878Z"
+    }
+  ],
+  "securityAlerts": [
+    {
+      "id": "ALT-387a9c50",
+      "userId": "admin01",
+      "roleType": "admin",
+      "usernameOrEmail": "admin01",
+      "alertType": "new_device_login",
+      "deviceLabel": "Google Chrome on Linux (1280x720)",
+      "message": "ตรวจพบการเข้าสู่ระบบผู้ดูแล (admin01) จากอุปกรณ์ใหม่: Google Chrome on Linux (1280x720)",
+      "timestamp": "2026-12-02T08:55:41.403Z",
+      "read": false
+    },
+    {
+      "id": "ALT-5b40bb33",
+      "userId": "admin01",
+      "roleType": "admin",
+      "usernameOrEmail": "admin01",
+      "alertType": "new_device_login",
+      "deviceLabel": "Google Chrome on Linux (1440x900)",
+      "message": "ตรวจพบการเข้าสู่ระบบผู้ดูแล (admin01) จากอุปกรณ์ใหม่: Google Chrome on Linux (1440x900)",
+      "timestamp": "2026-12-02T08:24:41.468Z",
+      "read": false
+    }
+  ],
+  "backups": [
+    {
+      "id": "BKP-A6FD915F",
+      "filename": "backup-2026-12-02T08-24-45-534Z.json",
+      "createdAt": "2026-12-02T08:24:45.534Z",
+      "triggerType": "manual",
+      "totalRecords": 14,
+      "sizeBytes": 28091,
+      "sha256": "e4d42b5a0fd20125de16c6fc96ea8054bae63b345a507b9a238d9be2e1b5c1b8",
+      "syncedToSheets": false
+    }
+  ],
+  "lastAutoBackupDate": "2026-12-02"
+}
