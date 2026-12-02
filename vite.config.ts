@@ -84,8 +84,31 @@ export default defineConfig(() => {
         },
       }),
       {
+        name: 'disable-hmr-websocket-client',
+        apply: 'serve' as const,
+        transform(code: string, id: string) {
+          if (
+            process.env.DISABLE_HMR === 'true' &&
+            id.replace(/\\/g, '/').endsWith('vite/dist/client/client.mjs')
+          ) {
+            const wsTransportPattern =
+              /let wsTransport = createWebSocketModuleRunnerTransport\(\{[\s\S]*?pingInterval:\s*hmrTimeout\s*\}\);/;
+            if (wsTransportPattern.test(code)) {
+              return {
+                code: code.replace(
+                  wsTransportPattern,
+                  'let wsTransport = { async connect() {}, async disconnect() {}, send() {} };'
+                ),
+                map: null,
+              };
+            }
+          }
+          return null;
+        },
+      },
+      {
         name: 'copy-unbundled-src-assets',
-        apply: 'build',
+        apply: 'build' as const,
         closeBundle(error?: Error): void {
           if (error) {
             return;
@@ -106,6 +129,7 @@ export default defineConfig(() => {
     },
     server: {
       hmr: process.env.DISABLE_HMR !== 'true',
+      ws: process.env.DISABLE_HMR === 'true' ? (false as const) : undefined,
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
   };

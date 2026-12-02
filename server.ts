@@ -1,3 +1,4 @@
+import http from 'node:http';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import express from 'express';
@@ -9,6 +10,7 @@ dotenv.config();
 async function startServer() {
   const PORT = Number(process.env.PORT || 3000);
   const app = createApiApp();
+  const httpServer = http.createServer(app);
 
   // --- VITE MIDDLEWARE OR PRODUCTION STATIC ---
   if (process.env.NODE_ENV === 'production') {
@@ -18,14 +20,20 @@ async function startServer() {
       res.sendFile(path.resolve(distPath, 'index.html'));
     });
   } else {
+    const disableHmr = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        hmr: disableHmr ? false : { server: httpServer },
+        ws: disableHmr ? false : { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Medical Records Server running on http://0.0.0.0:${PORT}`);
   });
 }
