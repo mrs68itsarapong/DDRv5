@@ -449,8 +449,12 @@ export function loadStore(): AppStoreState {
       if (!parsed.lineOaId) {
         parsed.lineOaId = PHICHIT_HOSPITAL_INFO.defaultLineOaId;
       }
-      if (!parsed.spreadsheetId) {
+      if (
+        !parsed.spreadsheetId ||
+        parsed.spreadsheetId === '10ogmhHgrQAKdnSQL7lC6NnEIjgRrtdfSkyuePvMSsb4'
+      ) {
         parsed.spreadsheetId = TARGET_SPREADSHEET_ID;
+        saveStore(parsed);
       }
       if (parsed.appsScriptUrl) {
         setAppsScriptUrl(parsed.appsScriptUrl);

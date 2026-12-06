@@ -154,7 +154,7 @@ const FileUploadField: React.FC<FileFieldProps> = ({
               {label} <span className="text-red-600 dark:text-red-400">*</span>
             </span>
             {pdfOnly && (
-              <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#006837] dark:bg-emerald-950/70 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1 rounded bg-blue-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#1b4b91] dark:bg-blue-950/70 dark:text-blue-300">
                 <FileText className="h-3 w-3" aria-hidden="true" />
                 <span>{t.pdfHintBadge}</span>
               </span>
@@ -167,7 +167,7 @@ const FileUploadField: React.FC<FileFieldProps> = ({
             href={downloadUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-emerald-700/30 bg-white px-3 py-1 text-xs font-semibold text-[#006837] hover:bg-emerald-50 dark:border-emerald-600/40 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-950/60 whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-blue-700/30 bg-white px-3 py-1 text-xs font-semibold text-[#1b4b91] hover:bg-blue-50 dark:border-blue-600/40 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-blue-950/60 whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{downloadLabel || t.downloadFormDefault}</span>
@@ -180,7 +180,7 @@ const FileUploadField: React.FC<FileFieldProps> = ({
           htmlFor={id}
           className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
         >
-          <FileUp className="h-4 w-4 text-[#006837] dark:text-emerald-400" aria-hidden="true" />
+          <FileUp className="h-4 w-4 text-[#1b4b91] dark:text-blue-400" aria-hidden="true" />
           <span>
             {value
               ? pdfOnly
@@ -203,7 +203,7 @@ const FileUploadField: React.FC<FileFieldProps> = ({
           className="sr-only"
         />
         {value ? (
-          <div className="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300">
+          <div className="flex items-center gap-2 text-xs text-blue-700 dark:text-blue-300">
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="max-w-[240px] truncate font-medium">{value.name}</span>
             <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
@@ -490,9 +490,9 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t.pageTitle}</h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{t.pageSubtitle}</p>
         </div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-sm dark:border-emerald-800 dark:bg-emerald-950/40">
-          <p className="text-xs text-[#006837] dark:text-emerald-300">{t.summaryTitle}</p>
-          <p className="font-mono font-bold tabular-nums text-emerald-950 dark:text-emerald-100">
+        <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-2.5 text-sm dark:border-blue-800 dark:bg-blue-950/40">
+          <p className="text-xs text-[#1b4b91] dark:text-blue-300">{t.summaryTitle}</p>
+          <p className="font-mono font-bold tabular-nums text-blue-950 dark:text-blue-100">
             {feePreview.feeBaht} {isEn ? 'THB' : 'บาท'} · {feePreview.businessDays}{' '}
             {isEn ? 'business days' : 'วันทำการ'} ({isEn ? 'Est.' : 'ประมาณ'}{' '}
             {feePreview.estimatedReadyDate})
@@ -506,7 +506,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
           {t.stepHeaders.map((stepLabel) => (
             <li
               key={stepLabel}
-              className="rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold text-emerald-900 dark:border-slate-800 dark:bg-slate-900 dark:text-emerald-300"
+              className="rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs font-semibold text-blue-900 dark:border-slate-800 dark:bg-slate-900 dark:text-blue-300"
             >
               {stepLabel}
             </li>
@@ -519,7 +519,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
           role={submitBanner.type === 'error' ? 'alert' : 'status'}
           className={`rounded-xl border p-4 ${
             submitBanner.type === 'success'
-              ? 'border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100'
+              ? 'border-blue-300 bg-blue-50 text-blue-950 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-100'
               : submitBanner.type === 'offline'
               ? 'border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100'
               : 'border-red-300 bg-red-50 text-red-950 dark:border-red-700 dark:bg-red-950/40 dark:text-red-100'
@@ -528,7 +528,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-start gap-2.5">
               {submitBanner.type === 'success' ? (
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-blue-700 dark:text-blue-400" />
               ) : submitBanner.type === 'offline' ? (
                 <WifiOff className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-400" />
               ) : (
@@ -547,7 +547,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
               <button
                 type="button"
                 onClick={() => onSubmittedSuccess(submitBanner.requestCode!)}
-                className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
+                className="rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-[#143970] dark:bg-blue-600"
               >
                 {t.trackNowBtn}
               </button>
@@ -558,7 +558,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
 
       <form onSubmit={handleSubmit} noValidate className="space-y-8">
         {/* Step 1: Request Case Category Selector */}
-        <section className="rounded-2xl border border-emerald-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+        <section className="rounded-2xl border border-blue-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
           <h2 className="text-base font-bold text-slate-900 dark:text-white">{t.sec1Title}</h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{t.sec1Desc}</p>
 
@@ -575,7 +575,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
                   key={option.id}
                   className={`flex cursor-pointer flex-col justify-between rounded-xl border p-4 transition-colors ${
                     selected
-                      ? 'border-[#006837] bg-emerald-50/70 ring-1 ring-[#006837]/30 dark:border-emerald-500 dark:bg-emerald-950/40'
+                      ? 'border-[#1b4b91] bg-blue-50/70 ring-1 ring-[#1b4b91]/30 dark:border-blue-500 dark:bg-blue-950/40'
                       : 'border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/40'
                   }`}
                 >
@@ -587,7 +587,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
                         value={option.id}
                         checked={selected}
                         onChange={() => handleSelectCaseType(option.id)}
-                        className="mt-1 h-4 w-4 accent-[#006837]"
+                        className="mt-1 h-4 w-4 accent-[#1b4b91]"
                       />
                       <div>
                         <p className="text-sm font-bold text-slate-900 dark:text-white">
@@ -601,7 +601,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
                     <ul className="mt-3 space-y-1 border-t border-slate-200/80 pt-2.5 text-[11px] text-slate-700 dark:border-slate-700 dark:text-slate-300">
                       {docs.map((d) => (
                         <li key={d} className="flex items-start gap-1.5">
-                          <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-[#006837] dark:text-emerald-400" />
+                          <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-[#1b4b91] dark:text-blue-400" />
                           <span>{d}</span>
                         </li>
                       ))}
@@ -627,7 +627,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
                 value={applicantName}
                 onChange={(e) => setApplicantName(e.target.value)}
                 placeholder={t.fullnamePlaceholder}
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#006837] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1b4b91] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
               {errors.applicantName && (
                 <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.applicantName}</p>
@@ -646,13 +646,13 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
                 value={nationalId}
                 onChange={(e) => setNationalId(e.target.value)}
                 placeholder={t.nidPlaceholder}
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm tabular-nums text-slate-900 focus:border-[#006837] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm tabular-nums text-slate-900 focus:border-[#1b4b91] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
               <div className="mt-1 flex items-center justify-between text-xs">
                 {errors.nationalId ? (
                   <span className="text-red-600 dark:text-red-400">{errors.nationalId}</span>
                 ) : normId.length === 13 ? (
-                  <span className={isIdCheckValid ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
+                  <span className={isIdCheckValid ? 'text-blue-700 dark:text-blue-400' : 'text-red-600 dark:text-red-400'}>
                     {isIdCheckValid ? t.nidValid : t.nidInvalid}
                   </span>
                 ) : (
@@ -673,7 +673,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="08XXXXXXXX"
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm tabular-nums text-slate-900 focus:border-[#006837] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm tabular-nums text-slate-900 focus:border-[#1b4b91] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
               {errors.phone && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.phone}</p>}
             </div>
@@ -688,7 +688,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#006837] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1b4b91] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
               {errors.email && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.email}</p>}
             </div>
@@ -703,9 +703,9 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
                 value={lineUserId}
                 onChange={(e) => setLineUserId(e.target.value)}
                 placeholder={t.linePlaceholder}
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#006837] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1b4b91] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
-              <p className="mt-1 text-xs text-emerald-800 dark:text-emerald-300">
+              <p className="mt-1 text-xs text-blue-800 dark:text-blue-300">
                 {t.lineHintPrefix} ({lineOaId || '@pch_medrecords'})
               </p>
             </div>
@@ -719,7 +719,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
               <h2 className="text-base font-bold text-slate-900 dark:text-white">{t.sec3Title}</h2>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{t.sec3Desc}</p>
             </div>
-            <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-[#006837] dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+            <span className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-[#1b4b91] dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-300">
               {isEn ? selectedCaseOption.labelEn : selectedCaseOption.label}
             </span>
           </div>
@@ -951,7 +951,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
                 type="checkbox"
                 checked={isProxy}
                 onChange={(e) => setIsProxy(e.target.checked)}
-                className="h-4 w-4 accent-[#006837]"
+                className="h-4 w-4 accent-[#1b4b91]"
               />
               <span>{t.proxyToggleLabel}</span>
             </label>
@@ -1117,7 +1117,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
                     key={option.id}
                     className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-3.5 transition-colors ${
                       selected
-                        ? 'border-[#006837] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/40'
+                        ? 'border-[#1b4b91] bg-blue-50/70 dark:border-blue-500 dark:bg-blue-950/40'
                         : 'border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50'
                     }`}
                   >
@@ -1128,7 +1128,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
                         value={option.id}
                         checked={selected}
                         onChange={() => setReasonId(option.id)}
-                        className="mt-1 h-4 w-4 accent-[#006837]"
+                        className="mt-1 h-4 w-4 accent-[#1b4b91]"
                       />
                       <div>
                         <p className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -1140,7 +1140,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
                       </div>
                     </div>
                     <div className="text-right font-mono text-xs tabular-nums whitespace-nowrap shrink-0">
-                      <p className="font-bold text-[#006837] dark:text-emerald-300">
+                      <p className="font-bold text-[#1b4b91] dark:text-blue-300">
                         {option.feeBaht} {isEn ? 'THB' : 'บาท'}
                       </p>
                       <p className="text-slate-500 dark:text-slate-400">
@@ -1162,7 +1162,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
               <label
                 className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
                   deliveryMethod === 'self'
-                    ? 'border-[#006837] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/40'
+                    ? 'border-[#1b4b91] bg-blue-50/70 dark:border-blue-500 dark:bg-blue-950/40'
                     : 'border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50'
                 }`}
               >
@@ -1172,11 +1172,11 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
                   value="self"
                   checked={deliveryMethod === 'self'}
                   onChange={() => setDeliveryMethod('self')}
-                  className="mt-1 h-4 w-4 accent-[#006837]"
+                  className="mt-1 h-4 w-4 accent-[#1b4b91]"
                 />
                 <div>
                   <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
-                    <MapPin className="h-4 w-4 text-[#006837] dark:text-emerald-400" aria-hidden="true" />
+                    <MapPin className="h-4 w-4 text-[#1b4b91] dark:text-blue-400" aria-hidden="true" />
                     <span>{t.selfPickupTitle}</span>
                   </p>
                   <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{t.selfPickupDesc}</p>
@@ -1186,7 +1186,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
               <label
                 className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
                   deliveryMethod === 'mail'
-                    ? 'border-[#006837] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/40'
+                    ? 'border-[#1b4b91] bg-blue-50/70 dark:border-blue-500 dark:bg-blue-950/40'
                     : 'border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50'
                 }`}
               >
@@ -1196,11 +1196,11 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
                   value="mail"
                   checked={deliveryMethod === 'mail'}
                   onChange={() => setDeliveryMethod('mail')}
-                  className="mt-1 h-4 w-4 accent-[#006837]"
+                  className="mt-1 h-4 w-4 accent-[#1b4b91]"
                 />
                 <div>
                   <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
-                    <Mail className="h-4 w-4 text-[#006837] dark:text-emerald-400" aria-hidden="true" />
+                    <Mail className="h-4 w-4 text-[#1b4b91] dark:text-blue-400" aria-hidden="true" />
                     <span>{t.mailTitle}</span>
                   </p>
                   <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{t.mailDesc}</p>
@@ -1264,7 +1264,7 @@ export const RequestFormView: React.FC<RequestFormViewProps> = ({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-[#006837] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-[#1b4b91] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#143970] disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
           >
             <UserCheck className="h-4 w-4" aria-hidden="true" />
             <span>{submitting ? t.submittingBtn : t.submitBtn}</span>

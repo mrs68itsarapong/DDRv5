@@ -143,9 +143,9 @@ export const EvaluationAndDashboardView: React.FC<EvaluationAndDashboardViewProp
 
   return (
     <div className="space-y-8">
-      <div className="border-b border-emerald-200 pb-4 dark:border-slate-800">
+      <div className="border-b border-blue-200 pb-4 dark:border-slate-800">
         <h1 className="flex items-center gap-2.5 text-2xl font-bold text-slate-900 dark:text-white">
-          <Smile className="h-6 w-6 text-[#006837] dark:text-emerald-400" aria-hidden="true" />
+          <Smile className="h-6 w-6 text-[#1b4b91] dark:text-blue-400" aria-hidden="true" />
           <span>
             {isEn
               ? '1–5 Emoji Service Satisfaction Rating'
@@ -164,9 +164,9 @@ export const EvaluationAndDashboardView: React.FC<EvaluationAndDashboardViewProp
         {/* Left: 1-5 Emoji Satisfaction Form */}
         <form
           onSubmit={handleSatisfactionSubmit}
-          className="space-y-5 rounded-2xl border border-emerald-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:col-span-6"
+          className="space-y-5 rounded-2xl border border-blue-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:col-span-6"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50/70 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/30">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50/70 p-4 dark:border-blue-900/50 dark:bg-blue-950/30">
             <div className="flex items-center gap-3">
               <span
                 className="text-4xl"
@@ -176,10 +176,10 @@ export const EvaluationAndDashboardView: React.FC<EvaluationAndDashboardViewProp
                 {overallEmoji.emoji}
               </span>
               <div>
-                <p className="text-xs font-medium text-emerald-900 dark:text-emerald-300">
+                <p className="text-xs font-medium text-blue-900 dark:text-blue-300">
                   {isEn ? 'Selected Overall Rating' : 'ระดับความพึงพอใจโดยรวมที่เลือก'}
                 </p>
-                <p className="text-base font-bold text-emerald-950 dark:text-white">
+                <p className="text-base font-bold text-blue-950 dark:text-white">
                   {overallEmoji.score}/5 — {isEn ? overallEmoji.labelEn : overallEmoji.label}
                 </p>
               </div>
@@ -231,8 +231,8 @@ export const EvaluationAndDashboardView: React.FC<EvaluationAndDashboardViewProp
                           aria-pressed={active}
                           className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-xl border p-1.5 text-center transition-all ${
                             active
-                              ? 'border-[#006837] bg-emerald-50 ring-2 ring-[#006837]/20 dark:border-emerald-400 dark:bg-emerald-950/60'
-                              : 'border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/30 dark:border-slate-700 dark:bg-slate-900'
+                              ? 'border-[#1b4b91] bg-blue-50 ring-2 ring-[#1b4b91]/20 dark:border-blue-400 dark:bg-blue-950/60'
+                              : 'border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50/30 dark:border-slate-700 dark:bg-slate-900'
                           }`}
                         >
                           <span className="text-2xl leading-none" role="img" aria-hidden="true">
@@ -272,7 +272,7 @@ export const EvaluationAndDashboardView: React.FC<EvaluationAndDashboardViewProp
           {satBanner && (
             <p
               role="status"
-              className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs font-medium text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+              className="flex items-center gap-2 rounded-xl border border-blue-300 bg-blue-50 p-3 text-xs font-medium text-blue-900 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-200"
             >
               {!isOnline ? (
                 <WifiOff className="h-4 w-4 shrink-0" />
@@ -286,7 +286,7 @@ export const EvaluationAndDashboardView: React.FC<EvaluationAndDashboardViewProp
           <button
             type="submit"
             disabled={submittingSat}
-            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#006837] px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 dark:bg-emerald-600"
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#1b4b91] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#143970] disabled:opacity-60 dark:bg-blue-600"
           >
             <span>
               {submittingSat
@@ -304,7 +304,7 @@ export const EvaluationAndDashboardView: React.FC<EvaluationAndDashboardViewProp
         <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 lg:col-span-6">
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
             <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-white">
-              <BarChart3 className="h-5 w-5 text-[#006837] dark:text-emerald-400" aria-hidden="true" />
+              <BarChart3 className="h-5 w-5 text-[#1b4b91] dark:text-blue-400" aria-hidden="true" />
               <span>
                 {isEn ? 'Service Satisfaction Dashboard' : 'Dashboard สถิติความพึงพอใจผู้รับบริการ'}
               </span>
@@ -323,13 +323,13 @@ export const EvaluationAndDashboardView: React.FC<EvaluationAndDashboardViewProp
           {satStats ? (
             <>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/30">
-                  <p className="text-xs text-emerald-900 dark:text-emerald-300">
+                <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/50 dark:bg-blue-950/30">
+                  <p className="text-xs text-blue-900 dark:text-blue-300">
                     {isEn ? 'Overall Average' : 'คะแนนเฉลี่ยรวม'}
                   </p>
-                  <p className="mt-1 whitespace-nowrap font-mono text-2xl font-bold tabular-nums text-[#006837] dark:text-emerald-300">
+                  <p className="mt-1 whitespace-nowrap font-mono text-2xl font-bold tabular-nums text-[#1b4b91] dark:text-blue-300">
                     {satStats.averageOverall.toFixed(2)}{' '}
-                    <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">/ 5.00</span>
+                    <span className="text-xs font-medium text-blue-700 dark:text-blue-400">/ 5.00</span>
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/50">
@@ -373,7 +373,7 @@ export const EvaluationAndDashboardView: React.FC<EvaluationAndDashboardViewProp
                       </span>
                       <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                         <div
-                          className="h-full rounded-full bg-[#006837] transition-all duration-300 dark:bg-emerald-500"
+                          className="h-full rounded-full bg-[#1b4b91] transition-all duration-300 dark:bg-blue-500"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -428,7 +428,7 @@ export const EvaluationAndDashboardView: React.FC<EvaluationAndDashboardViewProp
                       >
                         <div className="flex items-center justify-between font-semibold text-slate-900 dark:text-white">
                           <span>{c.respondentName}</span>
-                          <span className="font-mono tabular-nums text-emerald-800 dark:text-emerald-300">
+                          <span className="font-mono tabular-nums text-blue-800 dark:text-blue-300">
                             {cEmoji.emoji} {c.overall}/5 ({isEn ? cEmoji.labelEn : cEmoji.label})
                           </span>
                         </div>

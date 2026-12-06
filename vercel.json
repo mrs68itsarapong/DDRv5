@@ -4,13 +4,14 @@
   "installCommand": "npm install --include=dev --legacy-peer-deps --fetch-retries=5 --fetch-retry-mintimeout=2000 --fetch-retry-maxtimeout=15000",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/*.ts": {
+      "maxDuration": 30
+    }
+  },
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "/api"
-    },
-    {
-      "source": "/((?!api/).*)",
+      "source": "/((?!api/|assets/|src/assets/|manifest\\.webmanifest|sw\\.js|registerSW\\.js|workbox-.*|icon\\.svg|apple-touch-icon\\.png|pwa-.*).*)",
       "destination": "/index.html"
     }
   ]

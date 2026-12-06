@@ -38,10 +38,10 @@ test('cryptoAuth creates, verifies, and revokes admin sessions cleanly', () => {
 
 test('sheetsSync builds all 5 spreadsheet tabs and respects custom spreadsheetId', async () => {
   const status = getSheetsConfigStatus({
-    spreadsheetId: '10ogmhHgrQAKdnSQL7lC6NnEIjgRrtdfSkyuePvMSsb4',
+    spreadsheetId: '1SRQXaKWjCBAOktrv75P7Re7LzCov9ttCzDi0wkXLmFc',
     linkedOwnerEmail: 'mrs68itsarapong.kee@kmpht.ac.th',
   });
-  assert.equal(status.spreadsheetId, '10ogmhHgrQAKdnSQL7lC6NnEIjgRrtdfSkyuePvMSsb4');
+  assert.equal(status.spreadsheetId, '1SRQXaKWjCBAOktrv75P7Re7LzCov9ttCzDi0wkXLmFc');
   assert.deepEqual(status.tabs, [...REQUIRED_TABS]);
 
   const rows = buildSpreadsheetRows({

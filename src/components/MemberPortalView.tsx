@@ -234,7 +234,7 @@ export const MemberPortalView: React.FC<MemberPortalViewProps> = ({
                 <dt className="text-slate-500 dark:text-slate-400">
                   {isEn ? 'LINE ID for Alerts' : 'LINE ID รับแจ้งเตือน'}
                 </dt>
-                <dd className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                <dd className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-blue-700 dark:text-blue-400">
                   <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
                     {currentMember.lineUserId || (isEn ? 'Not specified' : 'ยังไม่ได้ระบุ LINE ID')}
@@ -245,7 +245,7 @@ export const MemberPortalView: React.FC<MemberPortalViewProps> = ({
                 <dt className="text-slate-500 dark:text-slate-400">
                   {isEn ? 'Account Status' : 'สถานะบัญชีสมาชิก'}
                 </dt>
-                <dd className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
+                <dd className="inline-flex items-center gap-1 font-semibold text-blue-700 dark:text-blue-400">
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                   <span>{getMemberStatusLabel(memberStatus, language)}</span>
                 </dd>
@@ -277,7 +277,7 @@ export const MemberPortalView: React.FC<MemberPortalViewProps> = ({
                       <div key={req.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-mono text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                            <p className="font-mono text-xs font-bold text-blue-800 dark:text-blue-300">
                               {req.requestCode}
                             </p>
                             <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -289,7 +289,7 @@ export const MemberPortalView: React.FC<MemberPortalViewProps> = ({
                             {isEn ? 'Status:' : 'สถานะ:'} {getRequestStatusLabel(req.status, language)}
                           </p>
                           {req.attachmentsDeletedAt && (
-                            <p className="mt-1 inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+                            <p className="mt-1 inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-800 dark:bg-blue-950/50 dark:text-blue-300">
                               <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
                               <span>
                                 {isEn
@@ -345,7 +345,7 @@ export const MemberPortalView: React.FC<MemberPortalViewProps> = ({
           }}
           className={`min-h-[42px] rounded-lg text-sm font-semibold transition-colors ${
             mode === 'login'
-              ? 'bg-white text-[#006837] shadow-xs dark:bg-slate-800 dark:text-white'
+              ? 'bg-white text-[#1b4b91] shadow-xs dark:bg-slate-800 dark:text-white'
               : 'text-slate-600 dark:text-slate-400'
           }`}
         >
@@ -359,7 +359,7 @@ export const MemberPortalView: React.FC<MemberPortalViewProps> = ({
           }}
           className={`min-h-[42px] rounded-lg text-sm font-semibold transition-colors ${
             mode === 'register'
-              ? 'bg-white text-[#006837] shadow-xs dark:bg-slate-800 dark:text-white'
+              ? 'bg-white text-[#1b4b91] shadow-xs dark:bg-slate-800 dark:text-white'
               : 'text-slate-600 dark:text-slate-400'
           }`}
         >
@@ -407,7 +407,7 @@ export const MemberPortalView: React.FC<MemberPortalViewProps> = ({
           <button
             type="submit"
             disabled={loading}
-            className="min-h-[44px] w-full rounded-lg bg-[#006837] py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
+            className="min-h-[44px] w-full rounded-lg bg-[#1b4b91] py-2.5 text-sm font-semibold text-white hover:bg-[#143970] dark:bg-blue-600"
           >
             {loading
               ? isEn
@@ -512,7 +512,7 @@ export const MemberPortalView: React.FC<MemberPortalViewProps> = ({
               type="checkbox"
               checked={regPdpa}
               onChange={(e) => setRegPdpa(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[#006837]"
+              className="mt-0.5 h-4 w-4 accent-[#1b4b91]"
             />
             <span>
               {isEn
@@ -524,7 +524,7 @@ export const MemberPortalView: React.FC<MemberPortalViewProps> = ({
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#006837] py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#1b4b91] py-2.5 text-sm font-semibold text-white hover:bg-[#143970] dark:bg-blue-600"
           >
             <UserPlus className="h-4 w-4" aria-hidden="true" />
             <span>

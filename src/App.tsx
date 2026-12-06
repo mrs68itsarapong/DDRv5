@@ -293,7 +293,7 @@ export default function App() {
         {syncNotice && (
           <div
             role="status"
-            className="mb-6 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100"
+            className="mb-6 rounded-xl border border-blue-300 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-950 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-100"
           >
             {syncNotice}
           </div>
@@ -313,7 +313,7 @@ export default function App() {
 
         <Suspense
           fallback={
-            <div className="flex min-h-[240px] items-center justify-center rounded-2xl border border-emerald-200/80 bg-white p-8 text-sm font-medium text-emerald-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
+            <div className="flex min-h-[240px] items-center justify-center rounded-2xl border border-blue-200/80 bg-white p-8 text-sm font-medium text-[#1b4b91] dark:border-slate-800 dark:bg-slate-900 dark:text-blue-200">
               {language === 'en' ? 'Loading view...' : 'กำลังโหลดหน้าจอ...'}
             </div>
           }
@@ -410,35 +410,43 @@ export default function App() {
         </Suspense>
       </main>
 
-      <footer className="no-print border-t border-emerald-200/80 bg-white py-6 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
+      <footer className="no-print border-t border-blue-200/80 bg-white py-6 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
-          <p>{ht.footerDept}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <img
+              src="/assets/aistudio/________________fc113435.jpg"
+              alt={ht.brandLogoAlt}
+              referrerPolicy="no-referrer"
+              className="h-8 w-8 rounded-md border border-blue-100 bg-white object-contain p-0.5"
+            />
+            <p>{ht.footerDept}</p>
+          </div>
           <div className="flex flex-wrap items-center gap-4">
             <button
               type="button"
               onClick={() => setActiveView('request')}
-              className="hover:text-[#006837] dark:hover:text-white"
+              className="hover:text-[#1b4b91] dark:hover:text-white"
             >
               {ht.nav.request}
             </button>
             <button
               type="button"
               onClick={() => setActiveView('satisfaction')}
-              className="hover:text-[#006837] dark:hover:text-white"
+              className="hover:text-[#1b4b91] dark:hover:text-white"
             >
               {ht.nav.satisfaction}
             </button>
             <button
               type="button"
               onClick={() => setActiveView('track')}
-              className="hover:text-[#006837] dark:hover:text-white"
+              className="hover:text-[#1b4b91] dark:hover:text-white"
             >
               {ht.nav.track}
             </button>
             <button
               type="button"
               onClick={() => setActiveView('member')}
-              className="hover:text-[#006837] dark:hover:text-white"
+              className="hover:text-[#1b4b91] dark:hover:text-white"
             >
               {currentMember
                 ? `${ht.memberAccountPrefix} ${currentMember.fullName}`
@@ -447,7 +455,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveView('admin')}
-              className="hover:text-[#006837] dark:hover:text-white"
+              className="hover:text-[#1b4b91] dark:hover:text-white"
             >
               {ht.nav.admin}
             </button>

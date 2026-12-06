@@ -807,7 +807,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     return (
       <div className="mx-auto max-w-md space-y-6">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+          <img
+            src="/assets/aistudio/________________fc113435.jpg"
+            alt={isEn ? 'Phichit Hospital Logo' : 'ตราสัญลักษณ์ โรงพยาบาลพิจิตร'}
+            referrerPolicy="no-referrer"
+            className="mx-auto mb-3 h-20 w-20 rounded-xl border border-blue-200 bg-white p-1.5 object-contain shadow-xs"
+          />
+          <h1 className="text-2xl font-bold text-[#0f346b] dark:text-white">
             {isEn
               ? 'Phichit Hospital Admin Sign In (6 Accounts)'
               : 'เข้าสู่ระบบผู้ดูแลระบบ รพ.พิจิตร (6 บัญชี)'}
@@ -827,7 +833,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
         <form
           onSubmit={handleAdminLogin}
-          className="space-y-4 rounded-2xl border border-emerald-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+          className="space-y-4 rounded-2xl border border-blue-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900"
         >
           <div>
             <label htmlFor="admin-username" className="block text-sm font-medium text-slate-700 dark:text-slate-200">
@@ -864,7 +870,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             type="button"
             disabled={authLoading}
             onClick={() => void performAdminLogin(true)}
-            className="min-h-[46px] w-full rounded-lg bg-[#006837] py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 dark:bg-emerald-600"
+            className="min-h-[46px] w-full rounded-lg bg-[#1b4b91] py-2.5 text-sm font-semibold text-white hover:bg-[#143970] disabled:opacity-60 dark:bg-blue-600"
           >
             {authLoading
               ? isEn
@@ -891,7 +897,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               <button
                 type="submit"
                 disabled={authLoading}
-                className="rounded-lg border border-[#006837] bg-white px-3.5 py-2 text-xs font-semibold text-[#006837] hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-500 dark:bg-slate-900 dark:text-emerald-300 whitespace-nowrap shrink-0"
+                className="rounded-lg border border-[#1b4b91] bg-white px-3.5 py-2 text-xs font-semibold text-[#1b4b91] hover:bg-blue-50 disabled:opacity-60 dark:border-blue-500 dark:bg-slate-900 dark:text-blue-300 whitespace-nowrap shrink-0"
               >
                 {isEn ? 'Sign In' : 'เข้าด้วยรหัส'}
               </button>
@@ -905,20 +911,20 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Admin Header */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-4 border-b border-emerald-200 pb-4 dark:border-slate-800">
+      <div className="no-print flex flex-wrap items-center justify-between gap-4 border-b border-blue-200 pb-4 dark:border-slate-800">
         <div className="flex items-center gap-3">
           <img
             src={currentAdmin.avatarUrl}
             alt={currentAdmin.fullName}
             referrerPolicy="no-referrer"
-            className="h-12 w-12 rounded-full border border-emerald-200 object-cover dark:border-slate-700"
+            className="h-12 w-12 rounded-full border border-blue-200 object-cover dark:border-slate-700"
           />
           <div>
             <h1 className="text-xl font-bold text-slate-900 dark:text-white">
               {isEn ? 'Phichit Hospital Admin Console' : 'แดชบอร์ดผู้ดูแลระบบ รพ.พิจิตร'} · {currentAdmin.fullName}
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              <span className="font-mono font-semibold text-[#006837] dark:text-emerald-300">{currentAdmin.username}</span> · {currentAdmin.roleTitle} · {currentAdmin.department}
+              <span className="font-mono font-semibold text-[#1b4b91] dark:text-blue-300">{currentAdmin.username}</span> · {currentAdmin.roleTitle} · {currentAdmin.department}
             </p>
           </div>
         </div>
@@ -928,7 +934,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             type="button"
             disabled={cloudBusy}
             onClick={requestConfirmSyncSheets}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#006837] px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-800 disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500 whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#1b4b91] px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#143970] disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500 whitespace-nowrap shrink-0"
           >
             <Cloud className="h-4 w-4" aria-hidden="true" />
             <span>
@@ -946,7 +952,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               <button
                 type="button"
                 onClick={() => void exportRequestsToExcel(requests, dailySummary, satStats || undefined)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-200 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-blue-300 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-900 hover:bg-blue-100 dark:border-blue-700 dark:bg-blue-950/50 dark:text-blue-200 whitespace-nowrap shrink-0"
               >
                 <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
                 <span>{isEn ? 'Export Excel (.xlsx)' : 'ส่งออก Excel (.xlsx)'}</span>
@@ -975,14 +981,14 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       {cloudFeedback && activeTab !== 'cloud' && (
         <div
           role="status"
-          className="no-print flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100"
+          className="no-print flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-300 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-900 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-100"
         >
           <span>{cloudFeedback}</span>
           <a
             href={`https://docs.google.com/spreadsheets/d/${activeSpreadsheetId}/edit`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-bold text-[#006837] hover:underline dark:text-emerald-300"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#1b4b91] hover:underline dark:text-blue-300"
           >
             <span>{isEn ? 'Open Google Sheet' : 'เปิดไฟล์ Google Sheet'}</span>
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -991,7 +997,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       )}
 
       {/* Admin Sub-Navigation Tabs */}
-      <div className="no-print flex flex-wrap gap-1.5 rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-1 dark:border-slate-800 dark:bg-slate-900">
+      <div className="no-print flex flex-wrap gap-1.5 rounded-xl border border-blue-200/80 bg-blue-50/70 p-1 dark:border-slate-800 dark:bg-slate-900">
         {(
           [
             { id: 'requests', label: isEn ? 'Daily Summary & Requests' : 'สรุปรายวันและคำขอ', icon: RefreshCw },
@@ -1010,8 +1016,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               onClick={() => setActiveTab(tab.id)}
               className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 active
-                  ? 'bg-[#006837] text-white shadow-xs dark:bg-emerald-600'
-                  : 'text-slate-700 hover:text-emerald-900 dark:text-slate-300 dark:hover:text-white'
+                  ? 'bg-[#1b4b91] text-white shadow-xs dark:bg-blue-600'
+                  : 'text-slate-700 hover:text-[#0f346b] dark:text-slate-300 dark:hover:text-white'
               }`}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
@@ -1065,7 +1071,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {isEn ? 'Ready / Completed' : 'พร้อมรับ/จัดส่งแล้ว'}
                   </p>
-                  <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+                  <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-blue-700 dark:text-blue-400">
                     {dailySummary.byStatus.ready +
                       dailySummary.byStatus.shipped +
                       dailySummary.byStatus.completed}
@@ -1075,7 +1081,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {isEn ? 'Fees Today' : 'ค่าธรรมเนียมวันนี้'}
                   </p>
-                  <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#006837] dark:text-emerald-300">
+                  <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#1b4b91] dark:text-blue-300">
                     {dailySummary.revenueTodayBaht.toLocaleString()} ฿
                   </p>
                 </div>
@@ -1086,7 +1092,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           {requestActionMsg && (
             <div
               role="status"
-              className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100"
+              className="rounded-xl border border-blue-300 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-900 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-100"
             >
               {requestActionMsg}
             </div>
@@ -1139,7 +1145,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   const deletedCount = req.deletedAttachmentCount ?? 0;
                   return (
                     <tr key={req.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
-                      <td className="px-4 py-3 font-mono text-xs font-bold text-[#006837] dark:text-emerald-300 whitespace-nowrap">
+                      <td className="px-4 py-3 font-mono text-xs font-bold text-[#1b4b91] dark:text-blue-300 whitespace-nowrap">
                         {req.requestCode}
                       </td>
                       <td className="px-4 py-3">
@@ -1183,7 +1189,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               {isEn ? `View Files (${attCount})` : `ดูเอกสาร (${attCount})`}
                             </button>
                           ) : (
-                            <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                            <span className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300">
                               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>
                                 {isEn
@@ -1200,7 +1206,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               setNextTracking(req.trackingNumber || '');
                               setNextNote(req.adminNote || '');
                             }}
-                            className="rounded-md bg-[#006837] px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
+                            className="rounded-md bg-[#1b4b91] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#143970] dark:bg-blue-600"
                           >
                             {isEn ? 'Update Status' : 'อัปเดตสถานะ'}
                           </button>
@@ -1246,7 +1252,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           </div>
 
           {memberStatusMsg && (
-            <div role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100">
+            <div role="status" className="rounded-xl border border-blue-300 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-900 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-100">
               {memberStatusMsg}
             </div>
           )}
@@ -1279,7 +1285,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     const canCompleteAndPurge = activeFiles > 0 || pendingCount > 0;
                     return (
                       <tr key={mem.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
-                        <td className="px-4 py-3 font-mono text-xs font-bold text-[#006837] dark:text-emerald-300 whitespace-nowrap">
+                        <td className="px-4 py-3 font-mono text-xs font-bold text-[#1b4b91] dark:text-blue-300 whitespace-nowrap">
                           {mem.id}
                         </td>
                         <td className="px-4 py-3">
@@ -1290,7 +1296,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         </td>
                         <td className="px-4 py-3 text-xs">
                           <p className="text-slate-800 dark:text-slate-200">{mem.email} · {mem.phone}</p>
-                          <p className="mt-0.5 font-mono text-emerald-700 dark:text-emerald-300">
+                          <p className="mt-0.5 font-mono text-blue-700 dark:text-blue-300">
                             LINE: {mem.lineUserId || '-'}
                           </p>
                         </td>
@@ -1298,7 +1304,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                           <p
                             className={`text-xs font-bold ${
                               st === 'active'
-                                ? 'text-emerald-700 dark:text-emerald-400'
+                                ? 'text-blue-700 dark:text-blue-400'
                                 : st === 'pending_verify'
                                   ? 'text-amber-700 dark:text-amber-400'
                                   : 'text-red-700 dark:text-red-400'
@@ -1315,12 +1321,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         <td className="px-4 py-3 text-right text-xs">
                           <p className="font-mono font-semibold tabular-nums text-slate-800 dark:text-slate-200">
                             {mem.requestCount ?? 0} {isEn ? 'req' : 'คำขอ'} ·{' '}
-                            <span className={activeFiles > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-400'}>
+                            <span className={activeFiles > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-blue-700 dark:text-blue-400'}>
                               {activeFiles} {isEn ? 'active files' : 'ไฟล์ค้าง'}
                             </span>
                           </p>
                           {deletedFiles > 0 && (
-                            <p className="mt-0.5 font-mono text-[11px] text-emerald-700 dark:text-emerald-400">
+                            <p className="mt-0.5 font-mono text-[11px] text-blue-700 dark:text-blue-400">
                               {isEn ? `PDPA purged: ${deletedFiles}` : `ลบแล้ว (PDPA): ${deletedFiles} ไฟล์`}
                             </p>
                           )}
@@ -1343,7 +1349,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                                 type="button"
                                 disabled={completingMemberId === mem.id}
                                 onClick={() => void handleCompleteMemberRequests(mem)}
-                                className="inline-flex items-center gap-1 rounded-md bg-[#006837] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 dark:bg-emerald-600"
+                                className="inline-flex items-center gap-1 rounded-md bg-[#1b4b91] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#143970] disabled:opacity-50 dark:bg-blue-600"
                               >
                                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>
@@ -1392,12 +1398,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     }}
                     className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition-colors ${
                       isSelected
-                        ? 'border-[#006837] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/40'
+                        ? 'border-[#1b4b91] bg-blue-50/70 dark:border-blue-500 dark:bg-blue-950/40'
                         : 'border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50'
                     }`}
                   >
                     <div className="min-w-0">
-                      <p className="font-mono text-xs font-bold text-[#006837] dark:text-emerald-300">
+                      <p className="font-mono text-xs font-bold text-[#1b4b91] dark:text-blue-300">
                         {adm.username} {adm.id === currentAdmin.id ? '(บัญชีของคุณ)' : ''}
                       </p>
                       <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
@@ -1407,7 +1413,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         {adm.roleTitle}
                       </p>
                     </div>
-                    <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400 shrink-0">
+                    <span className="text-xs font-medium text-blue-700 dark:text-blue-400 shrink-0">
                       ตั้งรหัส/แก้ไขได้
                     </span>
                   </button>
@@ -1418,17 +1424,17 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
           <div className="space-y-6 lg:col-span-7">
             {adminActionMsg && (
-              <div role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100">
+              <div role="status" className="rounded-xl border border-blue-300 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-900 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-100">
                 {adminActionMsg}
               </div>
             )}
 
             <form
               onSubmit={handleChangeAdminPassword}
-              className="space-y-4 rounded-2xl border border-emerald-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+              className="space-y-4 rounded-2xl border border-blue-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
             >
               <h3 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
-                <Lock className="h-4 w-4 text-[#006837] dark:text-emerald-400" aria-hidden="true" />
+                <Lock className="h-4 w-4 text-[#1b4b91] dark:text-blue-400" aria-hidden="true" />
                 <span>สร้าง / ตั้งรหัสผ่านให้ผู้ดูแลระบบ — <span className="font-mono">{selectedAdminId}</span></span>
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1466,7 +1472,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
               <button
                 type="submit"
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#006837] px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#1b4b91] px-4 py-2 text-sm font-semibold text-white hover:bg-[#143970] dark:bg-blue-600"
               >
                 <KeyRound className="h-4 w-4" aria-hidden="true" />
                 <span>บันทึกรหัสผ่านสำหรับ {selectedAdminId}</span>
@@ -1558,7 +1564,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
               <button
                 type="submit"
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#006837] bg-white px-4 py-2 text-sm font-semibold text-[#006837] hover:bg-emerald-50 dark:border-emerald-500 dark:bg-slate-900 dark:text-emerald-300"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-[#1b4b91] bg-white px-4 py-2 text-sm font-semibold text-[#1b4b91] hover:bg-blue-50 dark:border-blue-500 dark:bg-slate-900 dark:text-blue-300"
               >
                 <Save className="h-4 w-4" aria-hidden="true" />
                 <span>บันทึกข้อมูลส่วนตัว</span>
@@ -1572,7 +1578,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       {activeTab === 'cloud' && (
         <div className="space-y-6">
           {cloudFeedback && (
-            <div role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100">
+            <div role="status" className="rounded-xl border border-blue-300 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-900 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-100">
               {cloudFeedback}
             </div>
           )}
@@ -1583,7 +1589,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               <Server
                 className={`mt-0.5 h-5 w-5 shrink-0 ${
                   serverHealth.status === 'connected'
-                    ? 'text-emerald-600 dark:text-emerald-400'
+                    ? 'text-blue-600 dark:text-blue-400'
                     : serverHealth.status === 'error'
                       ? 'text-red-600 dark:text-red-400'
                       : 'text-amber-600 dark:text-amber-400'
@@ -1615,14 +1621,14 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 lg:col-span-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
-                  <FileSpreadsheet className="h-5 w-5 text-[#006837] dark:text-emerald-400" aria-hidden="true" />
+                  <FileSpreadsheet className="h-5 w-5 text-[#1b4b91] dark:text-blue-400" aria-hidden="true" />
                   <span>สร้างไฟล์และบันทึกลง Google Sheets</span>
                 </h2>
                 <a
                   href={`https://docs.google.com/spreadsheets/d/${activeSpreadsheetId}/edit`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#006837] hover:underline dark:text-emerald-400"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#1b4b91] hover:underline dark:text-blue-400"
                 >
                   <span>เปิดสเปรดชีตเป้าหมาย</span>
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1630,12 +1636,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </div>
 
               {/* Linked Owner Email Banner */}
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs dark:border-emerald-900/50 dark:bg-emerald-950/30">
-                <p className="flex items-center gap-1.5 font-bold text-emerald-950 dark:text-emerald-200">
-                  <Mail className="h-4 w-4 text-[#006837] dark:text-emerald-400" aria-hidden="true" />
+              <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 text-xs dark:border-blue-900/50 dark:bg-blue-950/30">
+                <p className="flex items-center gap-1.5 font-bold text-blue-950 dark:text-blue-200">
+                  <Mail className="h-4 w-4 text-[#1b4b91] dark:text-blue-400" aria-hidden="true" />
                   <span>อีเมลผู้ดูแลที่ผูกกับไฟล์บันทึก Google Sheets</span>
                 </p>
-                <p className="mt-1 font-mono text-sm font-semibold text-[#006837] dark:text-emerald-300">
+                <p className="mt-1 font-mono text-sm font-semibold text-[#1b4b91] dark:text-blue-300">
                   {linkedOwnerEmail}
                 </p>
                 <p className="mt-0.5 text-slate-600 dark:text-slate-300">
@@ -1654,7 +1660,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 {googleAccessToken && googleUser ? (
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                      <p className="text-xs font-semibold text-blue-700 dark:text-blue-400">
                         เชื่อมต่อบัญชี Google สำหรับ Google Sheets และ Google Drive แล้ว
                       </p>
                       <p className="mt-0.5 truncate text-sm font-bold text-slate-900 dark:text-white">
@@ -1711,11 +1717,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </div>
 
               {liveSheetInfo && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs dark:border-emerald-800 dark:bg-emerald-950/30">
-                  <p className="font-bold text-emerald-900 dark:text-emerald-200">
+                <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 text-xs dark:border-blue-800 dark:bg-blue-950/30">
+                  <p className="font-bold text-blue-900 dark:text-blue-200">
                     สเปรดชีตจริง: {liveSheetInfo.title}
                   </p>
-                  <p className="mt-1 text-emerald-800 dark:text-emerald-300">
+                  <p className="mt-1 text-blue-800 dark:text-blue-300">
                     แท็บที่พบ ({liveSheetInfo.sheets.length} แท็บ):{' '}
                     {liveSheetInfo.sheets.map((s) => `${s.title} (${s.rowCount} แถว)`).join(' · ')}
                   </p>
@@ -1727,7 +1733,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   type="button"
                   disabled={cloudBusy}
                   onClick={requestConfirmSyncSheets}
-                  className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#006837] px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 dark:bg-emerald-600"
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#1b4b91] px-4 py-2 text-xs font-semibold text-white hover:bg-[#143970] disabled:opacity-50 dark:bg-blue-600"
                 >
                   <Cloud className="h-4 w-4" aria-hidden="true" />
                   <span>บันทึกข้อมูลลง Google Sheets เป้าหมาย</span>
@@ -1736,7 +1742,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   type="button"
                   disabled={cloudBusy}
                   onClick={requestConfirmCreateSpreadsheet}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#006837] bg-white px-3.5 py-2 text-xs font-semibold text-[#006837] hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-500 dark:bg-slate-900 dark:text-emerald-300"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#1b4b91] bg-white px-3.5 py-2 text-xs font-semibold text-[#1b4b91] hover:bg-blue-50 disabled:opacity-50 dark:border-blue-500 dark:bg-slate-900 dark:text-blue-300"
                 >
                   <FilePlus2 className="h-4 w-4" aria-hidden="true" />
                   <span>สร้างไฟล์ Google Sheet ใหม่</span>
@@ -1745,7 +1751,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   type="button"
                   disabled={cloudBusy}
                   onClick={() => void handleExportGoogleSheetsWorkbook()}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-600 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-200"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-blue-600 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-900 hover:bg-blue-100 disabled:opacity-50 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-200"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
                   <span>ดาวน์โหลด .xlsx (5 แท็บ)</span>
@@ -1757,24 +1763,24 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 lg:col-span-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
-                  <CheckCircle2 className="h-5 w-5 text-[#006837] dark:text-emerald-400" aria-hidden="true" />
+                  <CheckCircle2 className="h-5 w-5 text-[#1b4b91] dark:text-blue-400" aria-hidden="true" />
                   <span>โครงสร้างบันทึก Google Sheets (ครบทั้ง 5 แท็บ)</span>
                 </h2>
               </div>
 
               {lastCreatedSheet && (
-                <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-xs dark:border-emerald-700 dark:bg-emerald-950/40">
-                  <p className="font-bold text-emerald-900 dark:text-emerald-200">
+                <div className="rounded-xl border border-blue-300 bg-blue-50 p-4 text-xs dark:border-blue-700 dark:bg-blue-950/40">
+                  <p className="font-bold text-blue-900 dark:text-blue-200">
                     สร้างไฟล์ Google Sheet ใหม่สำเร็จ: {lastCreatedSheet.title}
                   </p>
-                  <p className="mt-1 font-mono text-emerald-800 dark:text-emerald-300">
+                  <p className="mt-1 font-mono text-blue-800 dark:text-blue-300">
                     ID: {lastCreatedSheet.spreadsheetId}
                   </p>
                   <a
                     href={lastCreatedSheet.spreadsheetUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#006837] px-3 py-1.5 font-semibold text-white hover:bg-emerald-800"
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#1b4b91] px-3 py-1.5 font-semibold text-white hover:bg-[#143970]"
                   >
                     <span>เปิดไฟล์ Google Sheet ที่สร้างใหม่</span>
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1786,7 +1792,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 {buildRecordSummary().map((item) => (
                   <div key={item.label} className="flex items-center justify-between py-2.5 text-xs">
                     <span className="font-medium text-slate-800 dark:text-slate-200">{item.label}</span>
-                    <span className="font-mono font-semibold tabular-nums text-[#006837] dark:text-emerald-300">
+                    <span className="font-mono font-semibold tabular-nums text-[#1b4b91] dark:text-blue-300">
                       {item.count} รายการ
                     </span>
                   </div>
@@ -1836,7 +1842,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     />
                     <button
                       type="submit"
-                      className="rounded-lg bg-[#006837] px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
+                      className="rounded-lg bg-[#1b4b91] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#143970] dark:bg-blue-600"
                     >
                       บันทึกการตั้งค่า
                     </button>
@@ -1871,7 +1877,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 lg:col-span-6">
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
-              <Bell className="h-5 w-5 text-[#006837] dark:text-emerald-400" aria-hidden="true" />
+              <Bell className="h-5 w-5 text-[#1b4b91] dark:text-blue-400" aria-hidden="true" />
               <span>บันทึกแจ้งเตือนตอบกลับทาง LINE (บันทึกลง Google Sheets)</span>
             </h2>
 
@@ -1893,7 +1899,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 />
                 <button
                   type="submit"
-                  className="w-full rounded-lg bg-[#006837] px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600 sm:w-auto"
+                  className="w-full rounded-lg bg-[#1b4b91] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#143970] dark:bg-blue-600 sm:w-auto"
                 >
                   ส่งแจ้งเตือน LINE
                 </button>
@@ -1910,7 +1916,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-slate-900 dark:text-white">{log.recipient}</span>
                       {log.recipientLineId && (
-                        <span className="font-mono text-[11px] text-[#006837] dark:text-emerald-300">
+                        <span className="font-mono text-[11px] text-[#1b4b91] dark:text-blue-300">
                           ({log.recipientLineId})
                         </span>
                       )}
@@ -1941,7 +1947,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
           <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 lg:col-span-6">
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
-              <Activity className="h-5 w-5 text-[#006837] dark:text-emerald-400" aria-hidden="true" />
+              <Activity className="h-5 w-5 text-[#1b4b91] dark:text-blue-400" aria-hidden="true" />
               <span>บันทึกกิจกรรมระบบทั้งหมด (AuthAndSystemLogs)</span>
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1958,7 +1964,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-800 dark:bg-slate-800/40"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono font-bold text-[#006837] dark:text-emerald-300">
+                      <span className="font-mono font-bold text-[#1b4b91] dark:text-blue-300">
                         {act.category} · {act.actorIdentifier}
                       </span>
                       <span className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
@@ -2060,7 +2066,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-[#006837] px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
+                className="rounded-lg bg-[#1b4b91] px-4 py-2 text-sm font-semibold text-white hover:bg-[#143970] dark:bg-blue-600"
               >
                 {isEn ? 'Save & Notify LINE' : 'บันทึกและแจ้งเตือน LINE'}
               </button>
@@ -2127,7 +2133,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-[#006837] px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
+                className="rounded-lg bg-[#1b4b91] px-4 py-2 text-sm font-semibold text-white hover:bg-[#143970] dark:bg-blue-600"
               >
                 {isEn ? 'Save Status & Notify LINE' : 'บันทึกสถานะ & แจ้งเตือน LINE'}
               </button>
@@ -2158,7 +2164,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   }
                   className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
                     previewRequestDocs.activeIndex === idx
-                      ? 'bg-[#006837] text-white dark:bg-emerald-600'
+                      ? 'bg-[#1b4b91] text-white dark:bg-blue-600'
                       : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                   }`}
                 >
@@ -2188,7 +2194,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     <a
                       href={activeDoc.file.dataUrl}
                       download={activeDoc.file.name}
-                      className="rounded-lg bg-[#006837] px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
+                      className="rounded-lg bg-[#1b4b91] px-4 py-2 text-xs font-semibold text-white hover:bg-[#143970] dark:bg-blue-600"
                     >
                       ดาวน์โหลดไฟล์นี้
                     </a>
@@ -2263,7 +2269,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 )}
 
                 {googleAccessToken && googleUser && (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">
+                  <div className="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs text-blue-900 dark:border-blue-800 dark:bg-blue-950/30 dark:text-blue-200">
                     เชื่อมต่อ Google แล้ว: <span className="font-semibold">{googleUser.email}</span>
                   </div>
                 )}
@@ -2330,7 +2336,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 <button
                   type="button"
                   onClick={() => void executeConfirmedSheetsAction()}
-                  className="rounded-lg bg-[#006837] px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
+                  className="rounded-lg bg-[#1b4b91] px-4 py-2 text-sm font-semibold text-white hover:bg-[#143970] dark:bg-blue-600"
                 >
                   {sheetsConfirmAction.type === 'sync' ? 'ยืนยันซิงค์ Google Sheets' : 'ยืนยันสร้างไฟล์'}
                 </button>

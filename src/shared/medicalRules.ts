@@ -16,7 +16,7 @@ import type {
   UploadedAttachment,
 } from './types';
 
-export const TARGET_SPREADSHEET_ID = '10ogmhHgrQAKdnSQL7lC6NnEIjgRrtdfSkyuePvMSsb4';
+export const TARGET_SPREADSHEET_ID = '1SRQXaKWjCBAOktrv75P7Re7LzCov9ttCzDi0wkXLmFc';
 
 export const PHICHIT_HOSPITAL_INFO = {
   name: 'โรงพยาบาลพิจิตร (Phichit Hospital)',
@@ -25,11 +25,12 @@ export const PHICHIT_HOSPITAL_INFO = {
   shortNameEn: 'Phichit Hospital',
   subDepartment: 'กลุ่มงานเวชระเบียนและสถิติ',
   subDepartmentEn: 'Medical Records and Statistics Department',
-  address: 'เลขที่ 20 ถนนบุษบา ตำบลในเมือง อำเภอเมืองพิจิตร จังหวัดพิจิตร 66000',
-  addressEn: '20 Butsaba Rd, Nai Mueang, Mueang Phichit, Phichit 66000, Thailand',
+  address: 'เลขที่ 136 ถนนบึงสีไฟ ตำบลในเมือง อำเภอเมืองพิจิตร จังหวัดพิจิตร 66000',
+  addressEn: '136 Bueng Si Fai Rd, Nai Mueang, Mueang Phichit, Phichit 66000, Thailand',
   serviceHours: 'วันจันทร์ – วันศุกร์ เวลา 08.30 – 16.30 น.',
   serviceHoursEn: 'Mon – Fri 08:30 – 16:30',
-  phone: '056-611-230',
+  phone: '056-611355',
+  websiteUrl: 'https://pch.moph.go.th',
   defaultLineOaId: '@pch_medrecords',
   defaultLinkedEmail: 'mrs68itsarapong.kee@kmpht.ac.th',
 };

@@ -12,13 +12,13 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
+        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'assets/aistudio/________________fc113435.jpg'],
         manifest: {
           id: '/',
           name: 'โรงพยาบาลพิจิตร · ระบบขอประวัติการรักษาออนไลน์',
           short_name: 'รพ.พิจิตร เวชระเบียน',
           description: 'เว็บแอปขอสำเนาประวัติการรักษา โรงพยาบาลพิจิตร ประเมินความพึงพอใจ 1-5 Emoji ติดตามสถานะเรียลไทม์ และแจ้งเตือนตอบกลับทาง LINE',
-          theme_color: '#006837',
+          theme_color: '#1b4b91',
           background_color: '#f8fafc',
           display: 'standalone',
           start_url: '/',

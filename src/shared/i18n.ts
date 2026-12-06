@@ -34,7 +34,7 @@ export const HEADER_TEXT: Record<
 > = {
   th: {
     topStripLeft: 'โรงพยาบาลพิจิตร · กลุ่มงานเวชระเบียนและสถิติ (Phichit Hospital)',
-    topStripRight: 'วันจันทร์–ศุกร์ 08.30–16.30 น. · โทร. 056-611-230',
+    topStripRight: 'วันจันทร์–ศุกร์ 08.30–16.30 น. · โทร. 056-611355 · pch.moph.go.th',
     brandShort: 'รพ.พิจิตร · ขอประวัติการรักษา',
     brandLogoAlt: 'ตราสัญลักษณ์ โรงพยาบาลพิจิตร',
     nav: {
@@ -63,7 +63,7 @@ export const HEADER_TEXT: Record<
   },
   en: {
     topStripLeft: 'Phichit Hospital · Medical Records & Statistics Department',
-    topStripRight: 'Mon – Fri 08:30 – 16:30 · Tel. +66 56-611-230',
+    topStripRight: 'Mon – Fri 08:30 – 16:30 · Tel. +66 56-611355 · pch.moph.go.th',
     brandShort: 'Phichit Hospital · Med Records',
     brandLogoAlt: 'Phichit Hospital Official Logo',
     nav: {

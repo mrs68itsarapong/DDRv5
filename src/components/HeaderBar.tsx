@@ -55,6 +55,8 @@ const FONT_LABELS: Record<
   ],
 };
 
+const HOSPITAL_LOGO_SRC = '/assets/aistudio/________________fc113435.jpg';
+
 export const HeaderBar: React.FC<HeaderBarProps> = ({
   activeView,
   onNavigate,
@@ -92,29 +94,29 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
   return (
     <>
-      {/* Phichit Hospital Official MOPH Top Strip */}
-      <div className="no-print bg-[#006837] text-white border-b-2 border-amber-500">
+      {/* Phichit Hospital Official Top Utility Strip */}
+      <div className="no-print bg-[#0f346b] text-white border-b-2 border-[#d49b27]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs sm:px-6">
           <p className="font-medium tracking-wide">{t.topStripLeft}</p>
-          <p className="hidden sm:block text-emerald-100">{t.topStripRight}</p>
+          <p className="hidden sm:block text-blue-100">{t.topStripRight}</p>
         </div>
       </div>
 
       {/* Strict 3-Zone Top Bar */}
-      <header className="no-print sticky top-0 z-40 border-b border-emerald-200/80 bg-white/95 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950/95">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:gap-6 sm:px-6">
-          {/* Zone 1: Responsive Hospital Emblem Logo + Wordmark */}
+      <header className="no-print sticky top-0 z-40 border-b border-blue-200/80 bg-white/95 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950/95">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:gap-8 sm:px-6">
+          {/* Zone 1: Official Phichit Hospital Blue Lotus Logo + Wordmark */}
           <button
             type="button"
             onClick={() => handleNavClick('home')}
-            className="flex min-w-0 items-center gap-2.5 sm:gap-3 text-left text-sm font-bold tracking-tight text-emerald-950 dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 sm:text-base md:text-lg"
+            className="flex min-w-0 items-center gap-2.5 sm:gap-3 text-left text-sm font-bold tracking-tight text-[#0f346b] dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1b4b91] sm:text-base md:text-lg"
           >
             <img
-              src={logoFailed ? '/icon.svg' : '/src/assets/images/phichit_hospital_logo_1796524558191.jpg'}
+              src={logoFailed ? '/icon.svg' : HOSPITAL_LOGO_SRC}
               alt={t.brandLogoAlt}
               referrerPolicy="no-referrer"
               onError={() => setLogoFailed(true)}
-              className="h-9 w-9 sm:h-10 sm:w-10 md:h-11 md:w-11 rounded-full border border-emerald-200/80 bg-white p-0.5 object-contain shrink-0"
+              className="h-10 w-10 sm:h-11 sm:w-11 md:h-12 md:w-12 rounded-lg border border-blue-200/80 bg-white p-0.5 object-contain shrink-0"
             />
             <span className="truncate max-w-[185px] sm:max-w-none">{t.brandShort}</span>
           </button>
@@ -122,7 +124,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           {/* Zone 2: 5 Clean Single-Line Nav Links */}
           <nav
             aria-label={language === 'en' ? 'Main navigation' : 'เมนูหลัก'}
-            className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600 dark:text-slate-300"
+            className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300"
           >
             {navItems.map((item) => {
               const active = activeView === item.id;
@@ -132,10 +134,10 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                   type="button"
                   onClick={() => handleNavClick(item.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 ${
+                  className={`py-2 border-b-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1b4b91] ${
                     active
-                      ? 'border-[#006837] text-[#006837] font-semibold dark:border-emerald-400 dark:text-emerald-300'
-                      : 'border-transparent hover:text-emerald-900 dark:hover:text-white'
+                      ? 'border-[#1b4b91] text-[#1b4b91] font-semibold dark:border-blue-400 dark:text-blue-300'
+                      : 'border-transparent hover:text-[#1b4b91] dark:hover:text-white'
                   }`}
                 >
                   {item.label}
@@ -151,7 +153,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 <button
                   type="button"
                   onClick={() => handleNavClick('member')}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#006837] px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-800 whitespace-nowrap shrink-0 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#1b4b91] px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#143970] whitespace-nowrap shrink-0 dark:bg-blue-600 dark:hover:bg-blue-500"
                 >
                   <UserCheck className="h-4 w-4" aria-hidden="true" />
                   <span className="max-w-[130px] truncate">{currentMemberName}</span>
@@ -173,7 +175,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               <button
                 type="button"
                 onClick={() => handleNavClick('member')}
-                className="hidden sm:inline-flex items-center gap-2 rounded-lg bg-[#006837] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-800 whitespace-nowrap shrink-0 dark:bg-emerald-600 dark:hover:bg-emerald-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                className="hidden sm:inline-flex items-center gap-2 rounded-lg bg-[#1b4b91] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#143970] whitespace-nowrap shrink-0 dark:bg-blue-600 dark:hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b4b91]"
               >
                 <UserPlus className="h-4 w-4" aria-hidden="true" />
                 <span>{t.memberLoginBtn}</span>
@@ -193,7 +195,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                     : 'เปิดเมนูนำทาง'
               }
               aria-expanded={mobileMenuOpen}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 lg:hidden"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-blue-200 text-slate-700 hover:bg-blue-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 lg:hidden"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -202,7 +204,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
         {/* Mobile Drawer Navigation */}
         {mobileMenuOpen && (
-          <div className="border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-950 lg:hidden">
+          <div className="border-t border-blue-100 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-950 lg:hidden">
             <nav aria-label={language === 'en' ? 'Mobile navigation' : 'เมนูมือถือ'} className="flex flex-col gap-1">
               {navItems.map((item) => {
                 const active = activeView === item.id;
@@ -213,7 +215,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                     onClick={() => handleNavClick(item.id)}
                     className={`flex min-h-[44px] items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
                       active
-                        ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200'
+                        ? 'bg-blue-50 text-[#0f346b] dark:bg-blue-950/60 dark:text-blue-200'
                         : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
                     }`}
                   >
@@ -225,7 +227,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               {/* Language Switch inside Mobile Drawer */}
               <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  <Globe className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                  <Globe className="h-4 w-4 text-[#1b4b91] dark:text-blue-400" aria-hidden="true" />
                   <span>{t.languageLabel}</span>
                 </span>
                 <div className="flex items-center rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-950">
@@ -237,7 +239,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                       aria-pressed={language === langCode}
                       className={`min-h-[30px] rounded-md px-2.5 text-xs font-bold uppercase transition-colors ${
                         language === langCode
-                          ? 'bg-[#006837] text-white dark:bg-emerald-600'
+                          ? 'bg-[#1b4b91] text-white dark:bg-blue-600'
                           : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
                       }`}
                     >
@@ -250,7 +252,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               <button
                 type="button"
                 onClick={() => handleNavClick('member')}
-                className="mt-2 flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#006837] px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 dark:bg-emerald-600"
+                className="mt-2 flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#1b4b91] px-4 py-2 text-sm font-medium text-white hover:bg-[#143970] dark:bg-blue-600"
               >
                 <UserPlus className="h-4 w-4" aria-hidden="true" />
                 <span>
@@ -273,7 +275,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 </button>
               )}
               {currentAdminUsername && (
-                <p className="mt-2 text-center font-mono text-xs text-emerald-700 dark:text-emerald-300">
+                <p className="mt-2 text-center font-mono text-xs text-[#1b4b91] dark:text-blue-300">
                   {t.activeAdminPrefix} {currentAdminUsername}
                 </p>
               )}
@@ -283,7 +285,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
       </header>
 
       {/* Non-Sticky Accessibility, Language & Connectivity Workspace Toolbar */}
-      <div className="no-print border-b border-emerald-100 bg-emerald-50/50 dark:border-slate-800/80 dark:bg-slate-900/60">
+      <div className="no-print border-b border-blue-100 bg-blue-50/60 dark:border-slate-800/80 dark:bg-slate-900/60">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             {/* Font Size Control */}
@@ -292,11 +294,11 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               role="group"
               aria-label={t.fontSizeLabel}
             >
-              <Type className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+              <Type className="h-4 w-4 text-[#1b4b91] dark:text-blue-400" aria-hidden="true" />
               <span className="hidden text-xs text-slate-600 dark:text-slate-300 sm:inline">
                 {t.fontSizeLabel}
               </span>
-              <div className="flex items-center rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900">
+              <div className="flex items-center rounded-lg border border-blue-200/80 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900">
                 {FONT_LABELS[language].map((item) => {
                   const selected = fontScale === item.id;
                   return (
@@ -309,7 +311,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                       onClick={() => onChangeFontScale(item.id)}
                       className={`min-h-[32px] min-w-[34px] rounded-md px-2 text-xs font-semibold transition-colors ${
                         selected
-                          ? 'bg-[#006837] text-white dark:bg-emerald-600'
+                          ? 'bg-[#1b4b91] text-white dark:bg-blue-600'
                           : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                       }`}
                     >
@@ -325,7 +327,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               type="button"
               onClick={onToggleDarkMode}
               aria-label={darkMode ? t.darkModeToLight : t.darkModeToDark}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-blue-200/80 bg-white px-3 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-blue-50/70 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
             >
               {darkMode ? (
                 <>
@@ -334,7 +336,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 </>
               ) : (
                 <>
-                  <Moon className="h-3.5 w-3.5 text-slate-600" aria-hidden="true" />
+                  <Moon className="h-3.5 w-3.5 text-[#1b4b91]" aria-hidden="true" />
                   <span>{t.darkModeToDark}</span>
                 </>
               )}
@@ -342,18 +344,18 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
             {/* Language Switcher (TH | EN) */}
             <div
-              className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900"
+              className="flex items-center gap-1 rounded-lg border border-blue-200/80 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900"
               role="group"
               aria-label={t.languageLabel}
             >
-              <Globe className="ml-1.5 h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+              <Globe className="ml-1.5 h-3.5 w-3.5 text-[#1b4b91] dark:text-blue-400" aria-hidden="true" />
               <button
                 type="button"
                 onClick={() => onChangeLanguage('th')}
                 aria-pressed={language === 'th'}
                 className={`min-h-[30px] rounded-md px-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   language === 'th'
-                    ? 'bg-[#006837] text-white dark:bg-emerald-600'
+                    ? 'bg-[#1b4b91] text-white dark:bg-blue-600'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
                 }`}
               >
@@ -365,7 +367,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 aria-pressed={language === 'en'}
                 className={`min-h-[30px] rounded-md px-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   language === 'en'
-                    ? 'bg-[#006837] text-white dark:bg-emerald-600'
+                    ? 'bg-[#1b4b91] text-white dark:bg-blue-600'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
                 }`}
               >
@@ -400,7 +402,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               <button
                 type="button"
                 onClick={() => void install()}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-emerald-700/30 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 dark:border-emerald-600/40 dark:bg-emerald-950/60 dark:text-emerald-200 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#1b4b91]/30 bg-blue-50 px-3 py-1 text-xs font-medium text-[#1b4b91] hover:bg-blue-100 dark:border-blue-600/40 dark:bg-blue-950/60 dark:text-blue-200 whitespace-nowrap shrink-0"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t.installPwa}</span>
@@ -448,7 +450,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             <button
               type="button"
               onClick={() => setShowIosInstallModal(false)}
-              className="mt-4 w-full rounded-lg bg-[#006837] py-2.5 text-sm font-medium text-white hover:bg-emerald-800 dark:bg-emerald-600"
+              className="mt-4 w-full rounded-lg bg-[#1b4b91] py-2.5 text-sm font-medium text-white hover:bg-[#143970] dark:bg-blue-600"
             >
               {t.iosClose}
             </button>
@@ -458,4 +460,3 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
     </>
   );
 };
-
