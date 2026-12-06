@@ -1,12 +1,25 @@
 import { type User } from 'firebase/auth';
-import { useCallback, useEffect, useState } from 'react';
-import { AdminDashboardView } from './components/AdminDashboardView';
-import { EvaluationAndDashboardView } from './components/EvaluationAndDashboardView';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { type AppView, type FontScaleLevel, HeaderBar } from './components/HeaderBar';
 import { HomeOverview } from './components/HomeOverview';
-import { MemberPortalView } from './components/MemberPortalView';
-import { RealtimeTrackerView } from './components/RealtimeTrackerView';
-import { RequestFormView } from './components/RequestFormView';
+
+const AdminDashboardView = lazy(() =>
+  import('./components/AdminDashboardView').then((m) => ({ default: m.AdminDashboardView }))
+);
+const EvaluationAndDashboardView = lazy(() =>
+  import('./components/EvaluationAndDashboardView').then((m) => ({
+    default: m.EvaluationAndDashboardView,
+  }))
+);
+const MemberPortalView = lazy(() =>
+  import('./components/MemberPortalView').then((m) => ({ default: m.MemberPortalView }))
+);
+const RealtimeTrackerView = lazy(() =>
+  import('./components/RealtimeTrackerView').then((m) => ({ default: m.RealtimeTrackerView }))
+);
+const RequestFormView = lazy(() =>
+  import('./components/RequestFormView').then((m) => ({ default: m.RequestFormView }))
+);
 import { useOnlineStatus } from './hooks/usePWA';
 import { googleSignIn, googleSignOut, initGoogleAuth } from './services/googleAuth';
 import { HEADER_TEXT } from './shared/i18n';
@@ -298,6 +311,13 @@ export default function App() {
           />
         )}
 
+        <Suspense
+          fallback={
+            <div className="flex min-h-[240px] items-center justify-center rounded-2xl border border-emerald-200/80 bg-white p-8 text-sm font-medium text-emerald-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
+              {language === 'en' ? 'Loading view...' : 'กำลังโหลดหน้าจอ...'}
+            </div>
+          }
+        >
         {activeView === 'request' && (
           <RequestFormView
             language={language}
@@ -387,6 +407,7 @@ export default function App() {
             onConfigUpdated={loadPublicConfig}
           />
         )}
+        </Suspense>
       </main>
 
       <footer className="no-print border-t border-emerald-200/80 bg-white py-6 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">

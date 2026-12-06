@@ -665,7 +665,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       setCloudFeedback('ไม่พบข้อมูลสำหรับสร้างไฟล์สเปรดชีต');
       return;
     }
-    exportFullWorkbookForGoogleSheets(previewRows);
+    await exportFullWorkbookForGoogleSheets(previewRows);
     setCloudFeedback('ดาวน์โหลดไฟล์ .xlsx (5 แท็บพร้อมนำเข้า Google Sheets) เรียบร้อยแล้ว');
   };
 
@@ -945,7 +945,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             <>
               <button
                 type="button"
-                onClick={() => exportRequestsToExcel(requests, dailySummary, satStats || undefined)}
+                onClick={() => void exportRequestsToExcel(requests, dailySummary, satStats || undefined)}
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-200 whitespace-nowrap shrink-0"
               >
                 <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />

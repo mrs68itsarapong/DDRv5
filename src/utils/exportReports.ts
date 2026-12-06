@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import {
   countRequestAttachments,
   getCaseTypeOption,
@@ -10,11 +9,12 @@ import type {
   SatisfactionDashboardStats,
 } from '../shared/types';
 
-export function exportRequestsToExcel(
+export async function exportRequestsToExcel(
   requests: MedicalRecordRequest[],
   dailySummary: DailySummaryReport,
   satisfactionStats?: SatisfactionDashboardStats
-): void {
+): Promise<void> {
+  const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
 
   const requestRows = requests.map((r) => {
@@ -78,9 +78,10 @@ export function exportRequestsToExcel(
   XLSX.writeFile(wb, `medical-records-report-${fileDate}.xlsx`);
 }
 
-export function exportFullWorkbookForGoogleSheets(
+export async function exportFullWorkbookForGoogleSheets(
   previewRows: Record<string, (string | number | boolean)[][]>
-): void {
+): Promise<void> {
+  const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
   const tabOrder = ['Members', 'Requests', 'Satisfaction', 'AuthAndSystemLogs', 'Notifications'];
 

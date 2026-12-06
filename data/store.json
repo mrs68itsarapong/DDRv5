@@ -958,6 +958,16 @@
   "lastAutoBackupDate": "2026-12-02",
   "activityLogs": [
     {
+      "id": "ACT-3DF229BB",
+      "timestamp": "2026-12-06T10:36:12.086Z",
+      "category": "auth_login",
+      "actorRole": "admin",
+      "actorIdentifier": "admin01",
+      "email": "admin01@pch-records.local",
+      "summary": "ผู้ดูแลระบบ admin01 (พว.กัญญา พนม (หัวหน้างานเวชระเบียน)) เข้าสู่ระบบแบบด่วน",
+      "deviceLabel": "Google Chrome on Linux (1440x900)"
+    },
+    {
       "id": "ACT-3A02A479",
       "timestamp": "2026-12-06T07:58:29.333Z",
       "category": "auth_login",
