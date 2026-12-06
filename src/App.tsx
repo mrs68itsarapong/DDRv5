@@ -9,10 +9,13 @@ import { RealtimeTrackerView } from './components/RealtimeTrackerView';
 import { RequestFormView } from './components/RequestFormView';
 import { useOnlineStatus } from './hooks/usePWA';
 import { googleSignIn, googleSignOut, initGoogleAuth } from './services/googleAuth';
+import { HEADER_TEXT } from './shared/i18n';
 import { PHICHIT_HOSPITAL_INFO } from './shared/medicalRules';
 import type {
   AdminProfile,
+  AppLanguage,
   MemberProfile,
+  RequestCaseType,
   SecurityAlert,
 } from './shared/types';
 import { flushOfflineQueue, getOfflineQueue } from './utils/offlineQueue';
@@ -26,6 +29,14 @@ const FONT_PX_MAP: Record<FontScaleLevel, string> = {
 
 export default function App() {
   const [activeView, setActiveView] = useState<AppView>('home');
+  const [language, setLanguage] = useState<AppLanguage>(() => {
+    try {
+      return localStorage.getItem('pch_lang') === 'en' ? 'en' : 'th';
+    } catch {
+      return 'th';
+    }
+  });
+  const [selectedCaseType, setSelectedCaseType] = useState<RequestCaseType>('self');
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       return localStorage.getItem('pch_theme') === 'dark';
@@ -78,6 +89,15 @@ export default function App() {
   }, [loadPublicConfig]);
 
   useEffect(() => {
+    document.documentElement.lang = language;
+    try {
+      localStorage.setItem('pch_lang', language);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [language]);
+
+  useEffect(() => {
     const unsubscribe = initGoogleAuth(
       (user, token) => {
         setGoogleUser(user);
@@ -123,10 +143,14 @@ export default function App() {
     const result = await flushOfflineQueue(memberToken);
     setPendingOfflineCount(result.remainingCount);
     if (result.syncedCount > 0) {
-      setSyncNotice(`ซิงค์ข้อมูลจากโหมดออฟไลน์ขึ้นเซิร์ฟเวอร์เรียบร้อยแล้ว (${result.syncedCount} รายการ)`);
+      setSyncNotice(
+        language === 'en'
+          ? `Synced ${result.syncedCount} offline record(s) to server.`
+          : `ซิงค์ข้อมูลจากโหมดออฟไลน์ขึ้นเซิร์ฟเวอร์เรียบร้อยแล้ว (${result.syncedCount} รายการ)`
+      );
       setTimeout(() => setSyncNotice(null), 5000);
     }
-  }, [memberToken]);
+  }, [memberToken, language]);
 
   useEffect(() => {
     if (isOnline && pendingOfflineCount > 0) {
@@ -167,7 +191,11 @@ export default function App() {
       setGoogleAccessToken(res.accessToken);
     } catch (err) {
       setGoogleAuthError(
-        err instanceof Error ? err.message : 'ไม่สามารถลงชื่อเข้าใช้ด้วย Google ได้'
+        err instanceof Error
+          ? err.message
+          : language === 'en'
+            ? 'Unable to sign in with Google'
+            : 'ไม่สามารถลงชื่อเข้าใช้ด้วย Google ได้'
       );
     } finally {
       setGoogleAuthLoading(false);
@@ -180,11 +208,15 @@ export default function App() {
     setGoogleAccessToken(null);
   };
 
+  const ht = HEADER_TEXT[language];
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
       <HeaderBar
         activeView={activeView}
         onNavigate={setActiveView}
+        language={language}
+        onChangeLanguage={setLanguage}
         darkMode={darkMode}
         onToggleDarkMode={() => setDarkMode((prev) => !prev)}
         fontScale={fontScale}
@@ -207,10 +239,22 @@ export default function App() {
           </div>
         )}
 
-        {activeView === 'home' && <HomeOverview onNavigate={setActiveView} lineOaId={lineOaId} />}
+        {activeView === 'home' && (
+          <HomeOverview
+            language={language}
+            onNavigate={setActiveView}
+            onSelectCaseAndStart={(caseType) => {
+              setSelectedCaseType(caseType);
+              setActiveView('request');
+            }}
+            lineOaId={lineOaId}
+          />
+        )}
 
         {activeView === 'request' && (
           <RequestFormView
+            language={language}
+            initialCaseType={selectedCaseType}
             currentMember={currentMember}
             authToken={memberToken}
             isOnline={isOnline}
@@ -225,6 +269,7 @@ export default function App() {
 
         {activeView === 'satisfaction' && (
           <EvaluationAndDashboardView
+            language={language}
             currentMember={currentMember}
             authToken={memberToken}
             isOnline={isOnline}
@@ -233,11 +278,16 @@ export default function App() {
         )}
 
         {activeView === 'track' && (
-          <RealtimeTrackerView initialQuery={trackerInitialQuery} isOnline={isOnline} />
+          <RealtimeTrackerView
+            language={language}
+            initialQuery={trackerInitialQuery}
+            isOnline={isOnline}
+          />
         )}
 
         {activeView === 'member' && (
           <MemberPortalView
+            language={language}
             currentMember={currentMember}
             authToken={memberToken}
             securityAlerts={memberAlerts}
@@ -257,6 +307,7 @@ export default function App() {
 
         {activeView === 'admin' && (
           <AdminDashboardView
+            language={language}
             currentAdmin={currentAdmin}
             adminToken={adminToken}
             securityAlerts={adminAlerts}
@@ -280,44 +331,44 @@ export default function App() {
 
       <footer className="no-print border-t border-emerald-200/80 bg-white py-6 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
-          <p>
-            {PHICHIT_HOSPITAL_INFO.name} · {PHICHIT_HOSPITAL_INFO.subDepartment} · มาตรฐาน PDPA
-          </p>
+          <p>{ht.footerDept}</p>
           <div className="flex flex-wrap items-center gap-4">
             <button
               type="button"
               onClick={() => setActiveView('request')}
               className="hover:text-[#006837] dark:hover:text-white"
             >
-              ยื่นคำร้อง
+              {ht.nav.request}
             </button>
             <button
               type="button"
               onClick={() => setActiveView('satisfaction')}
               className="hover:text-[#006837] dark:hover:text-white"
             >
-              ความพึงพอใจ (Emoji)
+              {ht.nav.satisfaction}
             </button>
             <button
               type="button"
               onClick={() => setActiveView('track')}
               className="hover:text-[#006837] dark:hover:text-white"
             >
-              ติดตามสถานะ
+              {ht.nav.track}
             </button>
             <button
               type="button"
               onClick={() => setActiveView('member')}
               className="hover:text-[#006837] dark:hover:text-white"
             >
-              {currentMember ? 'บัญชีสมาชิก / ออกจากระบบ' : 'เข้าสู่ระบบ / สมัครสมาชิก'}
+              {currentMember
+                ? `${ht.memberAccountPrefix} ${currentMember.fullName}`
+                : ht.memberLoginBtn}
             </button>
             <button
               type="button"
               onClick={() => setActiveView('admin')}
               className="hover:text-[#006837] dark:hover:text-white"
             >
-              สำหรับผู้ดูแลระบบ
+              {ht.nav.admin}
             </button>
           </div>
         </div>
@@ -325,3 +376,4 @@ export default function App() {
     </div>
   );
 }
+

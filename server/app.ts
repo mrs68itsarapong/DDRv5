@@ -31,17 +31,22 @@ import {
   calculateRequestFeeAndEta,
   computeDailySummary,
   computeSatisfactionStats,
+  countRequestAttachments,
+  getCaseTypeOption,
   getSatisfactionEmoji,
+  isRegisteredMemberRequest,
   maskNationalId,
   MEMBER_STATUS_LABELS,
   normalizeNationalId,
   PHICHIT_HOSPITAL_INFO,
+  purgeUploadedFilesOnRequest,
   REQUEST_STATUS_LABELS,
   validateMedicalRequestInput,
 } from '../src/shared/medicalRules';
 import type {
   MedicalRecordRequest,
   MemberStatus,
+  RequestCaseType,
   RequestStatus,
   SecurityAlert,
   UploadedAttachment,
@@ -641,15 +646,33 @@ export function createApiApp(): express.Express {
   // --- ADMIN REGISTERED MEMBERS MANAGEMENT ---
   app.get('/api/admin/members', requireAuth('admin'), (_req, res) => {
     const store = loadStore();
-    const requestCounts: Record<string, number> = {};
-    for (const r of store.requests) {
-      const key = r.memberId || r.nationalId;
-      requestCounts[key] = (requestCounts[key] || 0) + 1;
-    }
-    const members = store.members.map((m) => ({
-      ...sanitizeMember(m),
-      requestCount: (requestCounts[m.id] || 0) + (requestCounts[m.nationalId] || 0),
-    }));
+    const members = store.members.map((m) => {
+      const memberReqs = store.requests.filter(
+        (r) =>
+          r.memberId === m.id ||
+          (normalizeNationalId(r.nationalId) === normalizeNationalId(m.nationalId) &&
+            normalizeNationalId(m.nationalId).length === 13) ||
+          (r.email && m.email && r.email.trim().toLowerCase() === m.email.trim().toLowerCase())
+      );
+      const pendingRequestCount = memberReqs.filter(
+        (r) => r.status !== 'completed' && r.status !== 'rejected'
+      ).length;
+      const totalUploadedFileCount = memberReqs.reduce(
+        (sum, r) => sum + countRequestAttachments(r.attachments),
+        0
+      );
+      const deletedFileCount = memberReqs.reduce(
+        (sum, r) => sum + (r.deletedAttachmentCount || 0),
+        0
+      );
+      return {
+        ...sanitizeMember(m),
+        requestCount: memberReqs.length,
+        pendingRequestCount,
+        totalUploadedFileCount,
+        deletedFileCount,
+      };
+    });
     res.json({ members });
   });
 
@@ -674,6 +697,21 @@ export function createApiApp(): express.Express {
       member.statusNote = statusNote.trim();
     }
 
+    // Clean up any leftover files on already-completed requests for this member
+    let cleanedFilesCount = 0;
+    if (memberStatus === 'active') {
+      const nowIso = new Date().toISOString();
+      for (const r of store.requests) {
+        const matches =
+          r.memberId === member.id ||
+          normalizeNationalId(r.nationalId) === normalizeNationalId(member.nationalId);
+        if (matches && r.status === 'completed' && countRequestAttachments(r.attachments) > 0) {
+          const purged = purgeUploadedFilesOnRequest(r, nowIso);
+          cleanedFilesCount += purged.deletedCount;
+        }
+      }
+    }
+
     const statusThai = MEMBER_STATUS_LABELS[memberStatus as MemberStatus];
     const lineLog = await dispatchLineNotification({
       recipient: member.fullName,
@@ -691,14 +729,120 @@ export function createApiApp(): express.Express {
       actorIdentifier: session.usernameOrEmail,
       email: member.email,
       summary: `อัปเดตสถานะสมาชิก ${member.fullName} (${member.id}) เป็น "${statusThai}"${
-        member.lineUserId ? ` · แจ้งกลับ LINE (${member.lineUserId})` : ''
-      }`,
+        cleanedFilesCount > 0 ? ` · ลบไฟล์แนบค้าง ${cleanedFilesCount} ไฟล์อัตโนมัติ` : ''
+      }${member.lineUserId ? ` · แจ้งกลับ LINE (${member.lineUserId})` : ''}`,
       deviceLabel: session.deviceLabel,
     });
 
     saveStore(store);
     void triggerSheetsSyncBackground();
-    res.json({ member: sanitizeMember(member), lineLog });
+    res.json({ member: sanitizeMember(member), lineLog, cleanedFilesCount });
+  });
+
+  app.post('/api/admin/members/:id/complete-requests', requireAuth('admin'), async (req, res) => {
+    const session = (req as express.Request & { authSession: NonNullable<ReturnType<typeof getSession>> }).authSession;
+    const store = loadStore();
+    const member = store.members.find((m) => m.id === req.params.id);
+    if (!member) {
+      res.status(404).json({ error: 'ไม่พบข้อมูลสมาชิกที่ลงทะเบียน' });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const noteText =
+      typeof req.body?.note === 'string' && req.body.note.trim()
+        ? req.body.note.trim()
+        : 'เจ้าหน้าที่ดำเนินการเสร็จสิ้นแล้ว และลบไฟล์เอกสารที่อัปโหลดออกอัตโนมัติตามมาตรฐาน PDPA';
+
+    let updatedRequestCount = 0;
+    let filesAutoDeletedCount = 0;
+    const affectedCodes: string[] = [];
+
+    for (const r of store.requests) {
+      const matches =
+        r.memberId === member.id ||
+        (normalizeNationalId(r.nationalId) === normalizeNationalId(member.nationalId) &&
+          normalizeNationalId(member.nationalId).length === 13) ||
+        (r.email && member.email && r.email.trim().toLowerCase() === member.email.trim().toLowerCase());
+      if (!matches) continue;
+
+      if (r.status !== 'completed' && r.status !== 'rejected') {
+        r.status = 'completed';
+        r.updatedAt = nowIso;
+        r.adminNote = noteText;
+        const purged = purgeUploadedFilesOnRequest(r, nowIso);
+        filesAutoDeletedCount += purged.deletedCount;
+        updatedRequestCount += 1;
+        affectedCodes.push(r.requestCode);
+        r.history.push({
+          status: 'completed',
+          timestamp: nowIso,
+          note:
+            purged.deletedCount > 0
+              ? `${noteText} (ลบไฟล์แนบ ${purged.deletedCount} ไฟล์อัตโนมัติ)`
+              : noteText,
+          updatedBy: session.usernameOrEmail,
+        });
+        broadcastSse('request_updated', {
+          requestCode: r.requestCode,
+          status: r.status,
+          trackingNumber: r.trackingNumber,
+          adminNote: r.adminNote,
+          history: r.history,
+          updatedAt: r.updatedAt,
+          attachmentsDeletedAt: r.attachmentsDeletedAt,
+          deletedAttachmentCount: r.deletedAttachmentCount,
+        });
+      } else if (r.status === 'completed' && countRequestAttachments(r.attachments) > 0) {
+        const purged = purgeUploadedFilesOnRequest(r, nowIso);
+        filesAutoDeletedCount += purged.deletedCount;
+        affectedCodes.push(r.requestCode);
+        broadcastSse('request_updated', {
+          requestCode: r.requestCode,
+          status: r.status,
+          trackingNumber: r.trackingNumber,
+          adminNote: r.adminNote,
+          history: r.history,
+          updatedAt: r.updatedAt,
+          attachmentsDeletedAt: r.attachmentsDeletedAt,
+          deletedAttachmentCount: r.deletedAttachmentCount,
+        });
+      }
+    }
+
+    if (updatedRequestCount === 0 && filesAutoDeletedCount === 0) {
+      res.status(400).json({ error: 'ไม่มีรายการคำขอหรือไฟล์แนบคงค้างของสมาชิกท่านนี้ที่ต้องดำเนินการ' });
+      return;
+    }
+
+    const lineLog = await dispatchLineNotification({
+      recipient: member.fullName,
+      requestCode: affectedCodes[0],
+      category: 'status_change',
+      message: `[โรงพยาบาลพิจิตร] คำขอประวัติการรักษาของสมาชิก ${member.fullName} (${affectedCodes.join(', ')}) เสร็จสิ้นแล้ว และระบบได้ลบไฟล์ที่อัปโหลดออกอัตโนมัติ (${filesAutoDeletedCount} ไฟล์) เพื่อความปลอดภัยข้อมูล PDPA`,
+      lineUserId: member.lineUserId,
+    });
+    store.lineLogs.unshift(lineLog);
+
+    appendActivityLog(store, {
+      category: 'request_status',
+      actorRole: 'admin',
+      actorIdentifier: session.usernameOrEmail,
+      email: member.email,
+      summary: `เสร็จสิ้นรายการของสมาชิก ${member.fullName} (${affectedCodes.join(', ')}) และลบไฟล์ที่อัปโหลดอัตโนมัติ ${filesAutoDeletedCount} ไฟล์ (PDPA)`,
+      deviceLabel: session.deviceLabel,
+    });
+
+    saveStore(store);
+    void triggerSheetsSyncBackground();
+
+    res.json({
+      member: sanitizeMember(member),
+      updatedRequestCount,
+      filesAutoDeletedCount,
+      affectedCodes,
+      lineLog,
+    });
   });
 
   // --- REAL-TIME SSE STREAM ---
@@ -742,24 +886,29 @@ export function createApiApp(): express.Express {
   app.get('/api/requests/track', (req, res) => {
     const query = String(req.query.query || '').trim();
     const store = loadStore();
+    const projectSummary = (r: MedicalRecordRequest) => ({
+      requestCode: r.requestCode,
+      caseType: r.caseType || 'self',
+      applicantName: r.applicantName,
+      maskedNationalId: r.maskedNationalId,
+      reasonLabel: r.reasonLabel,
+      feeBaht: r.feeBaht,
+      businessDays: r.businessDays,
+      estimatedReadyDate: r.estimatedReadyDate,
+      deliveryMethod: r.deliveryMethod,
+      isProxy: r.isProxy,
+      status: r.status,
+      trackingNumber: r.trackingNumber,
+      adminNote: r.adminNote,
+      attachmentsDeletedAt: r.attachmentsDeletedAt,
+      deletedAttachmentCount: r.deletedAttachmentCount,
+      history: r.history,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
+    });
+
     if (!query) {
-      const recent = store.requests.slice(0, 5).map((r) => ({
-        requestCode: r.requestCode,
-        applicantName: r.applicantName,
-        maskedNationalId: r.maskedNationalId,
-        reasonLabel: r.reasonLabel,
-        feeBaht: r.feeBaht,
-        businessDays: r.businessDays,
-        estimatedReadyDate: r.estimatedReadyDate,
-        deliveryMethod: r.deliveryMethod,
-        isProxy: r.isProxy,
-        status: r.status,
-        trackingNumber: r.trackingNumber,
-        adminNote: r.adminNote,
-        history: r.history,
-        createdAt: r.createdAt,
-        updatedAt: r.updatedAt,
-      }));
+      const recent = store.requests.slice(0, 5).map(projectSummary);
       res.json({ results: recent });
       return;
     }
@@ -773,23 +922,7 @@ export function createApiApp(): express.Express {
           (qDigits.length >= 4 && r.nationalId.includes(qDigits)) ||
           r.applicantName.includes(query)
       )
-      .map((r) => ({
-        requestCode: r.requestCode,
-        applicantName: r.applicantName,
-        maskedNationalId: r.maskedNationalId,
-        reasonLabel: r.reasonLabel,
-        feeBaht: r.feeBaht,
-        businessDays: r.businessDays,
-        estimatedReadyDate: r.estimatedReadyDate,
-        deliveryMethod: r.deliveryMethod,
-        isProxy: r.isProxy,
-        status: r.status,
-        trackingNumber: r.trackingNumber,
-        adminNote: r.adminNote,
-        history: r.history,
-        createdAt: r.createdAt,
-        updatedAt: r.updatedAt,
-      }));
+      .map(projectSummary);
 
     res.json({ results: matched });
   });
@@ -806,7 +939,11 @@ export function createApiApp(): express.Express {
 
   app.post('/api/requests', async (req, res) => {
     const body = req.body ?? {};
+    const caseType: RequestCaseType =
+      body.caseType === 'minor_under_15' || body.caseType === 'deceased' ? body.caseType : 'self';
+
     const validation = validateMedicalRequestInput({
+      caseType,
       applicantName: body.applicantName,
       nationalId: body.nationalId,
       phone: body.phone,
@@ -828,14 +965,30 @@ export function createApiApp(): express.Express {
     }
 
     const atts = body.attachments || {};
-    if (
-      !isValidAttachment(atts.requestFormFile) ||
-      !isValidAttachment(atts.consentFormFile) ||
-      !isValidAttachment(atts.idCardCopyFile)
-    ) {
-      res.status(400).json({ error: 'ไฟล์แนบต้องเป็น PDF, JPG, PNG หรือ WEBP ขนาดไม่เกิน 6MB' });
+    if (!isValidAttachment(atts.requestFormFile) || !isValidAttachment(atts.consentFormFile)) {
+      res.status(400).json({ error: 'ใบคำร้องและหนังสือยินยอมต้องเป็นไฟล์ PDF หรือภาพขนาดไม่เกิน 6MB' });
       return;
     }
+
+    if (caseType === 'self' && !isValidAttachment(atts.idCardCopyFile)) {
+      res.status(400).json({ error: 'สำเนาบัตรประชาชนต้องเป็นไฟล์ PDF หรือภาพขนาดไม่เกิน 6MB' });
+      return;
+    }
+    if (
+      caseType === 'minor_under_15' &&
+      (!isValidAttachment(atts.minorIdentityDocFile) || !isValidAttachment(atts.parentIdCardFile))
+    ) {
+      res.status(400).json({ error: 'เอกสารกรณีเด็กอายุต่ำกว่า 15 ปีต้องเป็นไฟล์ PDF หรือภาพขนาดไม่เกิน 6MB' });
+      return;
+    }
+    if (
+      caseType === 'deceased' &&
+      (!isValidAttachment(atts.deathCertificateFile) || !isValidAttachment(atts.deceasedIdCardFile))
+    ) {
+      res.status(400).json({ error: 'เอกสารกรณีผู้ป่วยเสียชีวิตต้องเป็นไฟล์ PDF หรือภาพขนาดไม่เกิน 6MB' });
+      return;
+    }
+
     if (body.isProxy) {
       if (
         !isValidAttachment(atts.proxyIdCardFile) ||
@@ -856,19 +1009,31 @@ export function createApiApp(): express.Express {
     const seq = String(store.requests.length + 1).padStart(4, '0');
     const requestCode = `MR-${now.getFullYear()}-${seq}`;
     const normId = normalizeNationalId(body.nationalId);
+    const normEmail = String(body.email).trim().toLowerCase();
     const feeEta = calculateRequestFeeAndEta(body.reasonId, now);
+
+    const matchedMember =
+      session?.roleType === 'member'
+        ? store.members.find((m) => m.id === session.userId)
+        : store.members.find(
+            (m) =>
+              normalizeNationalId(m.nationalId) === normId ||
+              m.email.trim().toLowerCase() === normEmail
+          );
 
     const resolvedLineId = resolveRecipientLineId(store, {
       lineUserId: typeof body.lineUserId === 'string' ? body.lineUserId : undefined,
-      memberId: session?.roleType === 'member' ? session.userId : undefined,
+      memberId: matchedMember?.id,
       nationalId: normId,
-      email: String(body.email),
+      email: normEmail,
     });
 
+    const caseInfo = getCaseTypeOption(caseType);
     const newReq: MedicalRecordRequest = {
       id: `req-${crypto.randomUUID().slice(0, 8)}`,
       requestCode,
-      memberId: session?.roleType === 'member' ? session.userId : undefined,
+      memberId: matchedMember?.id,
+      caseType,
       applicantName: String(body.applicantName).trim(),
       nationalId: normId,
       maskedNationalId: maskNationalId(normId),
@@ -890,7 +1055,11 @@ export function createApiApp(): express.Express {
       attachments: {
         requestFormFile: atts.requestFormFile,
         consentFormFile: atts.consentFormFile,
-        idCardCopyFile: atts.idCardCopyFile,
+        idCardCopyFile: caseType === 'self' ? atts.idCardCopyFile : undefined,
+        minorIdentityDocFile: caseType === 'minor_under_15' ? atts.minorIdentityDocFile : undefined,
+        parentIdCardFile: caseType === 'minor_under_15' ? atts.parentIdCardFile : undefined,
+        deathCertificateFile: caseType === 'deceased' ? atts.deathCertificateFile : undefined,
+        deceasedIdCardFile: caseType === 'deceased' ? atts.deceasedIdCardFile : undefined,
         proxyIdCardFile: body.isProxy ? atts.proxyIdCardFile : undefined,
         proxyConsentAuthFile: body.isProxy ? atts.proxyConsentAuthFile : undefined,
         medicalRecordCopyFormFile: body.isProxy ? atts.medicalRecordCopyFormFile : undefined,
@@ -902,8 +1071,8 @@ export function createApiApp(): express.Express {
           status: 'submitted',
           timestamp: nowIso,
           note: body.offlineQueuedAt
-            ? 'ยื่นคำขอสำเร็จ (ซิงค์จากคิวออฟไลน์อัตโนมัติ)'
-            : 'ยื่นคำขอประวัติการรักษาผ่านระบบออนไลน์ รพ.พิจิตร สำเร็จ',
+            ? `ยื่นคำขอ (${caseInfo.label}) สำเร็จ (ซิงค์จากคิวออฟไลน์อัตโนมัติ)`
+            : `ยื่นคำขอ (${caseInfo.label}) ผ่านระบบออนไลน์ รพ.พิจิตร สำเร็จ`,
           updatedBy: 'ผู้ยื่นคำขอ',
         },
       ],
@@ -918,7 +1087,7 @@ export function createApiApp(): express.Express {
       recipient: newReq.applicantName,
       requestCode: newReq.requestCode,
       category: 'status_change',
-      message: `[โรงพยาบาลพิจิตร · รับคำขอ ${newReq.requestCode}] เหตุผล: ${newReq.reasonLabel} · ค่าธรรมเนียม ${newReq.feeBaht} บาท · กำหนดแล้วเสร็จประมาณ ${newReq.estimatedReadyDate}`,
+      message: `[โรงพยาบาลพิจิตร · รับคำขอ ${newReq.requestCode}] ประเภท: ${caseInfo.label} · เหตุผล: ${newReq.reasonLabel} · ค่าธรรมเนียม ${newReq.feeBaht} บาท · กำหนดแล้วเสร็จประมาณ ${newReq.estimatedReadyDate}`,
       lineUserId: resolvedLineId,
     });
     store.lineLogs.unshift(lineLog);
@@ -928,7 +1097,7 @@ export function createApiApp(): express.Express {
       actorRole: session?.roleType || 'member',
       actorIdentifier: newReq.applicantName,
       email: newReq.email,
-      summary: `ยื่นคำร้องใหม่ ${newReq.requestCode} (${newReq.reasonLabel})${resolvedLineId ? ` · แจ้งตอบกลับ LINE: ${resolvedLineId}` : ''}`,
+      summary: `ยื่นคำร้องใหม่ ${newReq.requestCode} (${caseInfo.label} · ${newReq.reasonLabel})${resolvedLineId ? ` · แจ้งตอบกลับ LINE: ${resolvedLineId}` : ''}`,
       deviceLabel: session?.deviceLabel || 'เว็บแอป รพ.พิจิตร',
     });
 
@@ -981,10 +1150,24 @@ export function createApiApp(): express.Express {
     if (typeof note === 'string') target.adminNote = note.trim();
     if (typeof trackingNumber === 'string') target.trackingNumber = trackingNumber.trim();
 
+    let filesAutoDeletedCount = 0;
+    const isMemberReq = isRegisteredMemberRequest(target, store.members);
+    if (status === 'completed' && isMemberReq && countRequestAttachments(target.attachments) > 0) {
+      const purged = purgeUploadedFilesOnRequest(target, nowIso);
+      filesAutoDeletedCount = purged.deletedCount;
+    }
+
+    const baseHistoryNote =
+      (typeof note === 'string' && note.trim()) || REQUEST_STATUS_LABELS[status as RequestStatus];
+    const finalHistoryNote =
+      filesAutoDeletedCount > 0
+        ? `${baseHistoryNote} (ลบไฟล์แนบที่อัปโหลด ${filesAutoDeletedCount} ไฟล์อัตโนมัติตาม PDPA)`
+        : baseHistoryNote;
+
     target.history.push({
       status,
       timestamp: nowIso,
-      note: (typeof note === 'string' && note.trim()) || REQUEST_STATUS_LABELS[status as RequestStatus],
+      note: finalHistoryNote,
       updatedBy: session.usernameOrEmail,
     });
 
@@ -1002,7 +1185,11 @@ export function createApiApp(): express.Express {
       category: 'status_change',
       message: `[โรงพยาบาลพิจิตร · คำขอ ${target.requestCode}] สถานะเปลี่ยนเป็น: ${statusThai}${
         target.trackingNumber ? ` · เลขพัสดุ: ${target.trackingNumber}` : ''
-      }${target.adminNote ? ` — ${target.adminNote}` : ''}`,
+      }${target.adminNote ? ` — ${target.adminNote}` : ''}${
+        filesAutoDeletedCount > 0
+          ? ` (ลบไฟล์เอกสารที่อัปโหลด ${filesAutoDeletedCount} ไฟล์อัตโนมัติตาม PDPA แล้ว)`
+          : ''
+      }`,
       lineUserId: resolvedLineId,
     });
     store.lineLogs.unshift(lineLog);
@@ -1012,7 +1199,11 @@ export function createApiApp(): express.Express {
       actorRole: 'admin',
       actorIdentifier: session.usernameOrEmail,
       email: target.email,
-      summary: `อัปเดตสถานะ ${target.requestCode} เป็น "${statusThai}" และแจ้งตอบกลับ LINE (${resolvedLineId || 'ไม่พบ LINE ID'})`,
+      summary: `อัปเดตสถานะ ${target.requestCode} เป็น "${statusThai}"${
+        filesAutoDeletedCount > 0
+          ? ` · ลบไฟล์อัปโหลดอัตโนมัติ ${filesAutoDeletedCount} ไฟล์ (PDPA)`
+          : ''
+      } และแจ้งตอบกลับ LINE (${resolvedLineId || 'ไม่พบ LINE ID'})`,
       deviceLabel: session.deviceLabel,
     });
 
@@ -1025,10 +1216,12 @@ export function createApiApp(): express.Express {
       adminNote: target.adminNote,
       history: target.history,
       updatedAt: target.updatedAt,
+      attachmentsDeletedAt: target.attachmentsDeletedAt,
+      deletedAttachmentCount: target.deletedAttachmentCount,
     });
     void triggerSheetsSyncBackground();
 
-    res.json({ request: target, lineLog });
+    res.json({ request: target, lineLog, filesAutoDeletedCount });
   });
 
   // --- SATISFACTION 1-5 WITH EMOJI ---

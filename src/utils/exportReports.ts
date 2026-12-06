@@ -1,5 +1,9 @@
 import * as XLSX from 'xlsx';
-import { REQUEST_STATUS_LABELS } from '../shared/medicalRules';
+import {
+  countRequestAttachments,
+  getCaseTypeOption,
+  REQUEST_STATUS_LABELS,
+} from '../shared/medicalRules';
 import type {
   DailySummaryReport,
   MedicalRecordRequest,
@@ -13,23 +17,30 @@ export function exportRequestsToExcel(
 ): void {
   const wb = XLSX.utils.book_new();
 
-  const requestRows = requests.map((r) => ({
-    'รหัสคำขอ': r.requestCode,
-    'ชื่อผู้ยื่นคำขอ': r.applicantName,
-    'เลขบัตรประชาชน (ปกปิด)': r.maskedNationalId,
-    'เบอร์โทรศัพท์': r.phone,
-    'อีเมล': r.email,
-    'เหตุผลการขอประวัติ': r.reasonLabel,
-    'ค่าธรรมเนียม (บาท)': r.feeBaht,
-    'ระยะเวลาทำการ (วัน)': r.businessDays,
-    'กำหนดแล้วเสร็จ': r.estimatedReadyDate,
-    'ช่องทางรับเอกสาร': r.deliveryMethod === 'self' ? 'ติดต่อรับด้วยตัวเอง' : 'ส่งทางไปรษณีย์',
-    'ที่อยู่จัดส่ง': r.postalAddress ? `${r.postalAddress} ${r.postalCode || ''}` : '-',
-    'การมอบอำนาจ': r.isProxy ? `มอบอำนาจ: ${r.proxyName || '-'} (${r.proxyRelationship || '-'})` : 'รับด้วยตัวเอง',
-    'สถานะปัจจุบัน': REQUEST_STATUS_LABELS[r.status],
-    'เลขพัสดุ / หมายเหตุ': r.trackingNumber || r.adminNote || '-',
-    'วันที่ยื่นคำขอ': r.createdAt,
-  }));
+  const requestRows = requests.map((r) => {
+    const remainingFiles = countRequestAttachments(r.attachments);
+    return {
+      'รหัสคำขอ': r.requestCode,
+      'ประเภทกรณี': getCaseTypeOption(r.caseType).label,
+      'ชื่อผู้ยื่นคำขอ': r.applicantName,
+      'เลขบัตรประชาชน (ปกปิด)': r.maskedNationalId,
+      'เบอร์โทรศัพท์': r.phone,
+      'อีเมล': r.email,
+      'เหตุผลการขอประวัติ': r.reasonLabel,
+      'ค่าธรรมเนียม (บาท)': r.feeBaht,
+      'ระยะเวลาทำการ (วัน)': r.businessDays,
+      'กำหนดแล้วเสร็จ': r.estimatedReadyDate,
+      'ช่องทางรับเอกสาร': r.deliveryMethod === 'self' ? 'ติดต่อรับด้วยตัวเอง' : 'ส่งทางไปรษณีย์',
+      'ที่อยู่จัดส่ง': r.postalAddress ? `${r.postalAddress} ${r.postalCode || ''}` : '-',
+      'การมอบอำนาจ': r.isProxy ? `มอบอำนาจ: ${r.proxyName || '-'} (${r.proxyRelationship || '-'})` : 'รับด้วยตัวเอง',
+      'สถานะปัจจุบัน': REQUEST_STATUS_LABELS[r.status],
+      'สถานะไฟล์แนบ (PDPA)': r.attachmentsDeletedAt
+        ? `ลบไฟล์อัตโนมัติแล้ว (${r.deletedAttachmentCount || 0} ไฟล์)`
+        : `คงเหลือ ${remainingFiles} ไฟล์`,
+      'เลขพัสดุ / หมายเหตุ': r.trackingNumber || r.adminNote || '-',
+      'วันที่ยื่นคำขอ': r.createdAt,
+    };
+  });
 
   const wsRequests = XLSX.utils.json_to_sheet(requestRows);
   XLSX.utils.book_append_sheet(wb, wsRequests, 'รายการคำขอ');

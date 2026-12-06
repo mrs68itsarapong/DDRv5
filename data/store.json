@@ -63,13 +63,19 @@
           "fingerprint": "dev-6b5d505d",
           "label": "Google Chrome on Linux (1440x900)",
           "firstSeenAt": "2026-12-02T08:24:41.620Z",
-          "lastSeenAt": "2026-12-02T17:11:37.900Z"
+          "lastSeenAt": "2026-12-06T02:55:00.839Z"
         },
         {
           "fingerprint": "dev-8643513",
           "label": "Google Chrome on Linux (1280x720)",
           "firstSeenAt": "2026-12-02T08:55:41.935Z",
           "lastSeenAt": "2026-12-02T08:55:41.935Z"
+        },
+        {
+          "fingerprint": "web-default",
+          "label": "เบราว์เซอร์ไม่ระบุชื่อ",
+          "firstSeenAt": "2026-12-06T02:54:10.976Z",
+          "lastSeenAt": "2026-12-06T02:54:10.976Z"
         }
       ],
       "updatedAt": "2026-12-02T08:23:12.879Z",
@@ -160,6 +166,171 @@
   ],
   "requests": [
     {
+      "id": "req-19d751b2",
+      "requestCode": "MR-2026-0007",
+      "caseType": "deceased",
+      "applicantName": "ทายาทผู้ป่วย ทดสอบเสียชีวิต",
+      "nationalId": "1100500912341",
+      "maskedNationalId": "1-1005-XXXXX-34-1",
+      "phone": "0891112233",
+      "email": "heir.test@example.com",
+      "lineUserId": "",
+      "reasonId": "treatment",
+      "reasonLabel": "เพื่อการรักษาต่อ",
+      "feeBaht": 50,
+      "businessDays": 3,
+      "estimatedReadyDate": "2026-12-09",
+      "deliveryMethod": "self",
+      "isProxy": false,
+      "attachments": {
+        "requestFormFile": {
+          "name": "deceased-doc.pdf",
+          "size": 48,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0YK"
+        },
+        "consentFormFile": {
+          "name": "deceased-doc.pdf",
+          "size": 48,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0YK"
+        },
+        "deathCertificateFile": {
+          "name": "deceased-doc.pdf",
+          "size": 48,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0YK"
+        },
+        "deceasedIdCardFile": {
+          "name": "deceased-doc.pdf",
+          "size": 48,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0YK"
+        }
+      },
+      "status": "submitted",
+      "history": [
+        {
+          "status": "submitted",
+          "timestamp": "2026-12-06T02:54:59.182Z",
+          "note": "ยื่นคำขอ (กรณีผู้ป่วยเสียชีวิต) ผ่านระบบออนไลน์ รพ.พิจิตร สำเร็จ",
+          "updatedBy": "ผู้ยื่นคำขอ"
+        }
+      ],
+      "createdAt": "2026-12-06T02:54:59.182Z",
+      "updatedAt": "2026-12-06T02:54:59.182Z"
+    },
+    {
+      "id": "req-19503322",
+      "requestCode": "MR-2026-0006",
+      "caseType": "minor_under_15",
+      "applicantName": "เด็กชายธนกฤต ทดสอบระบบ",
+      "nationalId": "1100500912341",
+      "maskedNationalId": "1-1005-XXXXX-34-1",
+      "phone": "0891112233",
+      "email": "thanakrit.test@example.com",
+      "lineUserId": "",
+      "reasonId": "treatment",
+      "reasonLabel": "เพื่อการรักษาต่อ",
+      "feeBaht": 50,
+      "businessDays": 3,
+      "estimatedReadyDate": "2026-12-09",
+      "deliveryMethod": "self",
+      "isProxy": false,
+      "attachments": {
+        "requestFormFile": {
+          "name": "sample-doc.pdf",
+          "size": 48,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0YK"
+        },
+        "consentFormFile": {
+          "name": "sample-doc.pdf",
+          "size": 48,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0YK"
+        },
+        "minorIdentityDocFile": {
+          "name": "sample-doc.pdf",
+          "size": 48,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0YK"
+        },
+        "parentIdCardFile": {
+          "name": "sample-doc.pdf",
+          "size": 48,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0YK"
+        }
+      },
+      "status": "submitted",
+      "history": [
+        {
+          "status": "submitted",
+          "timestamp": "2026-12-06T02:53:27.656Z",
+          "note": "ยื่นคำขอ (กรณีเด็กอายุต่ำกว่า 15 ปี) ผ่านระบบออนไลน์ รพ.พิจิตร สำเร็จ",
+          "updatedBy": "ผู้ยื่นคำขอ"
+        }
+      ],
+      "createdAt": "2026-12-06T02:53:27.656Z",
+      "updatedAt": "2026-12-06T02:53:27.656Z"
+    },
+    {
+      "id": "req-b8f1edda",
+      "requestCode": "MR-2026-0005",
+      "caseType": "minor_under_15",
+      "applicantName": "เด็กชายธนกฤต ทดสอบระบบ",
+      "nationalId": "1100500912341",
+      "maskedNationalId": "1-1005-XXXXX-34-1",
+      "phone": "0891112233",
+      "email": "thanakrit.test@example.com",
+      "lineUserId": "",
+      "reasonId": "treatment",
+      "reasonLabel": "เพื่อการรักษาต่อ",
+      "feeBaht": 50,
+      "businessDays": 3,
+      "estimatedReadyDate": "2026-12-09",
+      "deliveryMethod": "self",
+      "isProxy": false,
+      "attachments": {
+        "requestFormFile": {
+          "name": "sample-doc.pdf",
+          "size": 48,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0YK"
+        },
+        "consentFormFile": {
+          "name": "sample-doc.pdf",
+          "size": 48,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0YK"
+        },
+        "minorIdentityDocFile": {
+          "name": "sample-doc.pdf",
+          "size": 48,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0YK"
+        },
+        "parentIdCardFile": {
+          "name": "sample-doc.pdf",
+          "size": 48,
+          "mimeType": "application/pdf",
+          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0YK"
+        }
+      },
+      "status": "submitted",
+      "history": [
+        {
+          "status": "submitted",
+          "timestamp": "2026-12-06T02:52:19.490Z",
+          "note": "ยื่นคำขอ (กรณีเด็กอายุต่ำกว่า 15 ปี) ผ่านระบบออนไลน์ รพ.พิจิตร สำเร็จ",
+          "updatedBy": "ผู้ยื่นคำขอ"
+        }
+      ],
+      "createdAt": "2026-12-06T02:52:19.490Z",
+      "updatedAt": "2026-12-06T02:52:19.490Z"
+    },
+    {
       "id": "req-6c5672ea",
       "requestCode": "MR-2026-0004",
       "applicantName": "ทดสอบ ระบบอัตโนมัติ",
@@ -180,51 +351,8 @@
       "proxyName": "สมศรี ผู้รับแทน",
       "proxyNationalId": "1101700207013",
       "proxyRelationship": "มารดา",
-      "attachments": {
-        "requestFormFile": {
-          "name": "test-doc.pdf",
-          "size": 47,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0Y="
-        },
-        "consentFormFile": {
-          "name": "test-doc.pdf",
-          "size": 47,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0Y="
-        },
-        "idCardCopyFile": {
-          "name": "test-doc.pdf",
-          "size": 47,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0Y="
-        },
-        "proxyIdCardFile": {
-          "name": "test-doc.pdf",
-          "size": 47,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0Y="
-        },
-        "proxyConsentAuthFile": {
-          "name": "test-doc.pdf",
-          "size": 47,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0Y="
-        },
-        "medicalRecordCopyFormFile": {
-          "name": "test-doc.pdf",
-          "size": 47,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0Y="
-        },
-        "requesterIdCardFile": {
-          "name": "test-doc.pdf",
-          "size": 47,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PD4+CmVuZG9iagp0cmFpbGVyCjw8Pj4KJSVFT0Y="
-        }
-      },
-      "status": "shipped",
+      "attachments": {},
+      "status": "completed",
       "history": [
         {
           "status": "submitted",
@@ -243,12 +371,29 @@
           "timestamp": "2026-12-02T08:26:53.591Z",
           "note": "จัดส่ง EMS เรียบร้อยแล้ว",
           "updatedBy": "admin01"
+        },
+        {
+          "status": "completed",
+          "timestamp": "2026-12-06T02:55:01.369Z",
+          "note": "เจ้าหน้าที่ดำเนินการเสร็จสิ้นและลบไฟล์ที่อัปโหลดอัตโนมัติ (PDPA) (ลบไฟล์แนบ 7 ไฟล์อัตโนมัติ)",
+          "updatedBy": "admin01"
         }
       ],
       "createdAt": "2026-12-02T08:24:13.467Z",
-      "updatedAt": "2026-12-02T08:26:53.591Z",
-      "adminNote": "จัดส่ง EMS เรียบร้อยแล้ว",
-      "trackingNumber": "EF998877665TH"
+      "updatedAt": "2026-12-06T02:55:01.369Z",
+      "adminNote": "เจ้าหน้าที่ดำเนินการเสร็จสิ้นและลบไฟล์ที่อัปโหลดอัตโนมัติ (PDPA)",
+      "trackingNumber": "EF998877665TH",
+      "attachmentsDeletedAt": "2026-12-06T02:55:01.369Z",
+      "deletedAttachmentCount": 7,
+      "deletedAttachmentNames": [
+        "test-doc.pdf",
+        "test-doc.pdf",
+        "test-doc.pdf",
+        "test-doc.pdf",
+        "test-doc.pdf",
+        "test-doc.pdf",
+        "test-doc.pdf"
+      ]
     },
     {
       "id": "req-seed-1",
@@ -266,27 +411,8 @@
       "estimatedReadyDate": "2026-12-07",
       "deliveryMethod": "self",
       "isProxy": false,
-      "attachments": {
-        "requestFormFile": {
-          "name": "sample-document.pdf",
-          "size": 24576,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
-        },
-        "consentFormFile": {
-          "name": "sample-document.pdf",
-          "size": 24576,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
-        },
-        "idCardCopyFile": {
-          "name": "sample-document.pdf",
-          "size": 24576,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
-        }
-      },
-      "status": "ready",
+      "attachments": {},
+      "status": "completed",
       "adminNote": "จัดทำสำเนาเรียบร้อย ติดต่อรับได้ที่ช่องบริการเวชระเบียน 2",
       "history": [
         {
@@ -312,11 +438,25 @@
           "timestamp": "2026-12-02T08:23:12.878Z",
           "note": "เอกสารพร้อมให้ติดต่อรับแล้ว",
           "updatedBy": "admin01"
+        },
+        {
+          "status": "completed",
+          "timestamp": "2026-12-06T02:53:29.554Z",
+          "note": "จัดทำสำเนาเรียบร้อย ติดต่อรับได้ที่ช่องบริการเวชระเบียน 2 (ลบไฟล์แนบที่อัปโหลด 3 ไฟล์อัตโนมัติตาม PDPA)",
+          "updatedBy": "admin01"
         }
       ],
       "createdAt": "2026-12-02T08:23:12.878Z",
-      "updatedAt": "2026-12-02T08:23:12.878Z",
-      "syncedToSheets": true
+      "updatedAt": "2026-12-06T02:53:29.554Z",
+      "syncedToSheets": true,
+      "trackingNumber": "",
+      "attachmentsDeletedAt": "2026-12-06T02:53:29.554Z",
+      "deletedAttachmentCount": 3,
+      "deletedAttachmentNames": [
+        "sample-document.pdf",
+        "sample-document.pdf",
+        "sample-document.pdf"
+      ]
     },
     {
       "id": "req-seed-2",
@@ -338,52 +478,9 @@
       "proxyName": "กิตติพงษ์ มณีโชติ",
       "proxyNationalId": "1101700207013",
       "proxyRelationship": "บิดา",
-      "attachments": {
-        "requestFormFile": {
-          "name": "sample-document.pdf",
-          "size": 24576,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
-        },
-        "consentFormFile": {
-          "name": "sample-document.pdf",
-          "size": 24576,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
-        },
-        "idCardCopyFile": {
-          "name": "sample-document.pdf",
-          "size": 24576,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
-        },
-        "proxyIdCardFile": {
-          "name": "sample-document.pdf",
-          "size": 24576,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
-        },
-        "proxyConsentAuthFile": {
-          "name": "sample-document.pdf",
-          "size": 24576,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
-        },
-        "medicalRecordCopyFormFile": {
-          "name": "sample-document.pdf",
-          "size": 24576,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
-        },
-        "requesterIdCardFile": {
-          "name": "sample-document.pdf",
-          "size": 24576,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
-        }
-      },
-      "status": "preparing",
-      "adminNote": "กำลังคัดลอกประวัติผู้ป่วยในและตรวจสอบลายเซ็นมอบอำนาจ",
+      "attachments": {},
+      "status": "completed",
+      "adminNote": "เจ้าหน้าที่ดำเนินการเสร็จสิ้นและลบไฟล์ที่อัปโหลดอัตโนมัติ (PDPA)",
       "history": [
         {
           "status": "submitted",
@@ -402,11 +499,28 @@
           "timestamp": "2026-12-02T08:23:12.878Z",
           "note": "อยู่ระหว่างจัดทำสำเนาเวชระเบียน",
           "updatedBy": "admin04"
+        },
+        {
+          "status": "completed",
+          "timestamp": "2026-12-06T02:55:01.369Z",
+          "note": "เจ้าหน้าที่ดำเนินการเสร็จสิ้นและลบไฟล์ที่อัปโหลดอัตโนมัติ (PDPA) (ลบไฟล์แนบ 7 ไฟล์อัตโนมัติ)",
+          "updatedBy": "admin01"
         }
       ],
       "createdAt": "2026-12-02T08:23:12.878Z",
-      "updatedAt": "2026-12-02T08:23:12.878Z",
-      "syncedToSheets": true
+      "updatedAt": "2026-12-06T02:55:01.369Z",
+      "syncedToSheets": true,
+      "attachmentsDeletedAt": "2026-12-06T02:55:01.369Z",
+      "deletedAttachmentCount": 7,
+      "deletedAttachmentNames": [
+        "sample-document.pdf",
+        "sample-document.pdf",
+        "sample-document.pdf",
+        "sample-document.pdf",
+        "sample-document.pdf",
+        "sample-document.pdf",
+        "sample-document.pdf"
+      ]
     },
     {
       "id": "req-seed-3",
@@ -425,28 +539,9 @@
       "postalAddress": "88 ถนนสระบุรี-หล่มสัก อำเภอเมือง จังหวัดเพชรบูรณ์",
       "postalCode": "67000",
       "isProxy": false,
-      "attachments": {
-        "requestFormFile": {
-          "name": "sample-document.pdf",
-          "size": 24576,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
-        },
-        "consentFormFile": {
-          "name": "sample-document.pdf",
-          "size": 24576,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
-        },
-        "idCardCopyFile": {
-          "name": "sample-document.pdf",
-          "size": 24576,
-          "mimeType": "application/pdf",
-          "dataUrl": "data:application/pdf;base64,JVBERi0xLjQK"
-        }
-      },
-      "status": "verifying",
-      "adminNote": "อยู่ระหว่างตรวจสอบรายละเอียดกรมธรรม์และแบบฟอร์ม",
+      "attachments": {},
+      "status": "completed",
+      "adminNote": "เจ้าหน้าที่ดำเนินการเสร็จสิ้นและลบไฟล์ที่อัปโหลดอัตโนมัติ (PDPA)",
       "history": [
         {
           "status": "submitted",
@@ -459,11 +554,24 @@
           "timestamp": "2026-12-02T08:23:12.878Z",
           "note": "เจ้าหน้าที่กำลังตรวจสอบไฟล์แนบ",
           "updatedBy": "admin02"
+        },
+        {
+          "status": "completed",
+          "timestamp": "2026-12-06T02:55:01.369Z",
+          "note": "เจ้าหน้าที่ดำเนินการเสร็จสิ้นและลบไฟล์ที่อัปโหลดอัตโนมัติ (PDPA) (ลบไฟล์แนบ 3 ไฟล์อัตโนมัติ)",
+          "updatedBy": "admin01"
         }
       ],
       "createdAt": "2026-12-02T08:23:12.878Z",
-      "updatedAt": "2026-12-02T08:23:12.878Z",
-      "syncedToSheets": true
+      "updatedAt": "2026-12-06T02:55:01.369Z",
+      "syncedToSheets": true,
+      "attachmentsDeletedAt": "2026-12-06T02:55:01.369Z",
+      "deletedAttachmentCount": 3,
+      "deletedAttachmentNames": [
+        "sample-document.pdf",
+        "sample-document.pdf",
+        "sample-document.pdf"
+      ]
     }
   ],
   "evaluations": [
@@ -644,6 +752,61 @@
   ],
   "lineLogs": [
     {
+      "id": "LINE-e8e578f4",
+      "recipient": "นางสาวทดสอบ สมาชิกใหม่",
+      "requestCode": "MR-2026-0004",
+      "category": "status_change",
+      "message": "[โรงพยาบาลพิจิตร] คำขอประวัติการรักษาของสมาชิก นางสาวทดสอบ สมาชิกใหม่ (MR-2026-0004, MR-2026-0002, MR-2026-0003) เสร็จสิ้นแล้ว และระบบได้ลบไฟล์ที่อัปโหลดออกอัตโนมัติ (17 ไฟล์) เพื่อความปลอดภัยข้อมูล PDPA",
+      "deliveryMode": "simulated_gateway",
+      "timestamp": "2026-12-06T02:55:01.369Z"
+    },
+    {
+      "id": "LINE-e068a550",
+      "recipient": "ทายาทผู้ป่วย ทดสอบเสียชีวิต",
+      "requestCode": "MR-2026-0007",
+      "category": "status_change",
+      "message": "[โรงพยาบาลพิจิตร · รับคำขอ MR-2026-0007] ประเภท: กรณีผู้ป่วยเสียชีวิต · เหตุผล: เพื่อการรักษาต่อ · ค่าธรรมเนียม 50 บาท · กำหนดแล้วเสร็จประมาณ 2026-12-09",
+      "deliveryMode": "simulated_gateway",
+      "timestamp": "2026-12-06T02:54:59.183Z"
+    },
+    {
+      "id": "LINE-0a0b1e6a",
+      "recipient": "พว.กัญญา พนม (หัวหน้างานเวชระเบียน)",
+      "recipientLineId": "@pch_admin01",
+      "category": "security_alert",
+      "message": "[รพ.พิจิตร] ตรวจพบการเข้าสู่ระบบผู้ดูแล (admin01) จากอุปกรณ์ใหม่: เบราว์เซอร์ไม่ระบุชื่อ",
+      "deliveryMode": "simulated_gateway",
+      "timestamp": "2026-12-06T02:54:11.051Z"
+    },
+    {
+      "id": "LINE-fb231960",
+      "recipient": "สมชาย วัฒนากูล",
+      "recipientLineId": "U_somchai_01",
+      "requestCode": "MR-2026-0001",
+      "category": "status_change",
+      "message": "[โรงพยาบาลพิจิตร · คำขอ MR-2026-0001] สถานะเปลี่ยนเป็น: รับเอกสารเสร็จสิ้น — จัดทำสำเนาเรียบร้อย ติดต่อรับได้ที่ช่องบริการเวชระเบียน 2 (ลบไฟล์เอกสารที่อัปโหลด 3 ไฟล์อัตโนมัติตาม PDPA แล้ว)",
+      "deliveryMode": "simulated_gateway",
+      "timestamp": "2026-12-06T02:53:29.555Z"
+    },
+    {
+      "id": "LINE-4b0ebcd7",
+      "recipient": "เด็กชายธนกฤต ทดสอบระบบ",
+      "requestCode": "MR-2026-0006",
+      "category": "status_change",
+      "message": "[โรงพยาบาลพิจิตร · รับคำขอ MR-2026-0006] ประเภท: กรณีเด็กอายุต่ำกว่า 15 ปี · เหตุผล: เพื่อการรักษาต่อ · ค่าธรรมเนียม 50 บาท · กำหนดแล้วเสร็จประมาณ 2026-12-09",
+      "deliveryMode": "simulated_gateway",
+      "timestamp": "2026-12-06T02:53:27.656Z"
+    },
+    {
+      "id": "LINE-26b974b5",
+      "recipient": "เด็กชายธนกฤต ทดสอบระบบ",
+      "requestCode": "MR-2026-0005",
+      "category": "status_change",
+      "message": "[โรงพยาบาลพิจิตร · รับคำขอ MR-2026-0005] ประเภท: กรณีเด็กอายุต่ำกว่า 15 ปี · เหตุผล: เพื่อการรักษาต่อ · ค่าธรรมเนียม 50 บาท · กำหนดแล้วเสร็จประมาณ 2026-12-09",
+      "deliveryMode": "simulated_gateway",
+      "timestamp": "2026-12-06T02:52:19.491Z"
+    },
+    {
       "id": "LINE-7c06cde0",
       "recipient": "นายธนากร ศรีสุข",
       "recipientLineId": "@pch_admin02",
@@ -725,6 +888,17 @@
   ],
   "securityAlerts": [
     {
+      "id": "ALT-7cb3190a",
+      "userId": "admin01",
+      "roleType": "admin",
+      "usernameOrEmail": "admin01",
+      "alertType": "new_device_login",
+      "deviceLabel": "เบราว์เซอร์ไม่ระบุชื่อ",
+      "message": "ตรวจพบการเข้าสู่ระบบผู้ดูแล (admin01) จากอุปกรณ์ใหม่: เบราว์เซอร์ไม่ระบุชื่อ",
+      "timestamp": "2026-12-06T02:54:10.976Z",
+      "read": false
+    },
+    {
       "id": "ALT-697bffe9",
       "userId": "admin02",
       "roleType": "admin",
@@ -783,6 +957,86 @@
   ],
   "lastAutoBackupDate": "2026-12-02",
   "activityLogs": [
+    {
+      "id": "ACT-8156F1AB",
+      "timestamp": "2026-12-06T02:55:01.369Z",
+      "category": "request_status",
+      "actorRole": "admin",
+      "actorIdentifier": "admin01",
+      "email": "member_1796199880628@example.com",
+      "summary": "เสร็จสิ้นรายการของสมาชิก นางสาวทดสอบ สมาชิกใหม่ (MR-2026-0004, MR-2026-0002, MR-2026-0003) และลบไฟล์ที่อัปโหลดอัตโนมัติ 17 ไฟล์ (PDPA)",
+      "deviceLabel": "Google Chrome on Linux (1440x900)"
+    },
+    {
+      "id": "ACT-47FD44F4",
+      "timestamp": "2026-12-06T02:55:00.909Z",
+      "category": "auth_login",
+      "actorRole": "admin",
+      "actorIdentifier": "admin01",
+      "email": "admin01@pch-records.local",
+      "summary": "ผู้ดูแลระบบ admin01 (พว.กัญญา พนม (หัวหน้างานเวชระเบียน)) เข้าสู่ระบบโดยตรง (ไม่มี 2FA)",
+      "deviceLabel": "Google Chrome on Linux (1440x900)"
+    },
+    {
+      "id": "ACT-2FFF4995",
+      "timestamp": "2026-12-06T02:54:59.183Z",
+      "category": "request_create",
+      "actorRole": "member",
+      "actorIdentifier": "ทายาทผู้ป่วย ทดสอบเสียชีวิต",
+      "email": "heir.test@example.com",
+      "summary": "ยื่นคำร้องใหม่ MR-2026-0007 (กรณีผู้ป่วยเสียชีวิต · เพื่อการรักษาต่อ)",
+      "deviceLabel": "เว็บแอป รพ.พิจิตร"
+    },
+    {
+      "id": "ACT-B13134E8",
+      "timestamp": "2026-12-06T02:54:11.052Z",
+      "category": "auth_login",
+      "actorRole": "admin",
+      "actorIdentifier": "admin01",
+      "email": "admin01@pch-records.local",
+      "summary": "ผู้ดูแลระบบ admin01 (พว.กัญญา พนม (หัวหน้างานเวชระเบียน)) เข้าสู่ระบบโดยตรง (ไม่มี 2FA)",
+      "deviceLabel": "เบราว์เซอร์ไม่ระบุชื่อ"
+    },
+    {
+      "id": "ACT-86052169",
+      "timestamp": "2026-12-06T02:53:29.555Z",
+      "category": "request_status",
+      "actorRole": "admin",
+      "actorIdentifier": "admin01",
+      "email": "somchai.w@example.com",
+      "summary": "อัปเดตสถานะ MR-2026-0001 เป็น \"รับเอกสารเสร็จสิ้น\" · ลบไฟล์อัปโหลดอัตโนมัติ 3 ไฟล์ (PDPA) และแจ้งตอบกลับ LINE (U_somchai_01)",
+      "deviceLabel": "Google Chrome on Linux (1440x900)"
+    },
+    {
+      "id": "ACT-B432D93D",
+      "timestamp": "2026-12-06T02:53:29.151Z",
+      "category": "auth_login",
+      "actorRole": "admin",
+      "actorIdentifier": "admin01",
+      "email": "admin01@pch-records.local",
+      "summary": "ผู้ดูแลระบบ admin01 (พว.กัญญา พนม (หัวหน้างานเวชระเบียน)) เข้าสู่ระบบโดยตรง (ไม่มี 2FA)",
+      "deviceLabel": "Google Chrome on Linux (1440x900)"
+    },
+    {
+      "id": "ACT-39966C12",
+      "timestamp": "2026-12-06T02:53:27.656Z",
+      "category": "request_create",
+      "actorRole": "member",
+      "actorIdentifier": "เด็กชายธนกฤต ทดสอบระบบ",
+      "email": "thanakrit.test@example.com",
+      "summary": "ยื่นคำร้องใหม่ MR-2026-0006 (กรณีเด็กอายุต่ำกว่า 15 ปี · เพื่อการรักษาต่อ)",
+      "deviceLabel": "เว็บแอป รพ.พิจิตร"
+    },
+    {
+      "id": "ACT-DF858183",
+      "timestamp": "2026-12-06T02:52:19.491Z",
+      "category": "request_create",
+      "actorRole": "member",
+      "actorIdentifier": "เด็กชายธนกฤต ทดสอบระบบ",
+      "email": "thanakrit.test@example.com",
+      "summary": "ยื่นคำร้องใหม่ MR-2026-0005 (กรณีเด็กอายุต่ำกว่า 15 ปี · เพื่อการรักษาต่อ)",
+      "deviceLabel": "เว็บแอป รพ.พิจิตร"
+    },
     {
       "id": "ACT-D10E16E8",
       "timestamp": "2026-12-02T17:14:51.085Z",

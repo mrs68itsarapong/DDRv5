@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   CloudUpload,
   Download,
+  Globe,
   LogOut,
   Menu,
   Moon,
@@ -13,6 +14,8 @@ import {
   X,
 } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWA';
+import { HEADER_TEXT } from '../shared/i18n';
+import type { AppLanguage } from '../shared/types';
 
 export type AppView = 'home' | 'request' | 'satisfaction' | 'track' | 'admin' | 'member';
 export type FontScaleLevel = 'sm' | 'base' | 'lg' | 'xl';
@@ -20,6 +23,8 @@ export type FontScaleLevel = 'sm' | 'base' | 'lg' | 'xl';
 interface HeaderBarProps {
   activeView: AppView;
   onNavigate: (view: AppView) => void;
+  language: AppLanguage;
+  onChangeLanguage: (lang: AppLanguage) => void;
   darkMode: boolean;
   onToggleDarkMode: () => void;
   fontScale: FontScaleLevel;
@@ -32,24 +37,29 @@ interface HeaderBarProps {
   onMemberLogout?: () => void;
 }
 
-const NAV_ITEMS: Array<{ id: AppView; label: string }> = [
-  { id: 'home', label: 'หน้าหลัก' },
-  { id: 'request', label: 'ยื่นคำร้อง' },
-  { id: 'satisfaction', label: 'ความพึงพอใจ' },
-  { id: 'track', label: 'ติดตามสถานะ' },
-  { id: 'admin', label: 'ผู้ดูแลระบบ' },
-];
-
-const FONT_LABELS: Array<{ id: FontScaleLevel; label: string; title: string }> = [
-  { id: 'sm', label: 'ก-', title: 'ขนาดตัวอักษรเล็ก (14px)' },
-  { id: 'base', label: 'ก', title: 'ขนาดตัวอักษรปกติ (16px)' },
-  { id: 'lg', label: 'ก+', title: 'ขนาดตัวอักษรใหญ่ (18px)' },
-  { id: 'xl', label: 'ก++', title: 'ขนาดตัวอักษรใหญ่พิเศษ (20px)' },
-];
+const FONT_LABELS: Record<
+  AppLanguage,
+  Array<{ id: FontScaleLevel; label: string; title: string }>
+> = {
+  th: [
+    { id: 'sm', label: 'ก-', title: 'ขนาดตัวอักษรเล็ก (14px)' },
+    { id: 'base', label: 'ก', title: 'ขนาดตัวอักษรปกติ (16px)' },
+    { id: 'lg', label: 'ก+', title: 'ขนาดตัวอักษรใหญ่ (18px)' },
+    { id: 'xl', label: 'ก++', title: 'ขนาดตัวอักษรใหญ่พิเศษ (20px)' },
+  ],
+  en: [
+    { id: 'sm', label: 'A-', title: 'Small text (14px)' },
+    { id: 'base', label: 'A', title: 'Default text (16px)' },
+    { id: 'lg', label: 'A+', title: 'Large text (18px)' },
+    { id: 'xl', label: 'A++', title: 'Extra large text (20px)' },
+  ],
+};
 
 export const HeaderBar: React.FC<HeaderBarProps> = ({
   activeView,
   onNavigate,
+  language,
+  onChangeLanguage,
   darkMode,
   onToggleDarkMode,
   fontScale,
@@ -63,7 +73,17 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showIosInstallModal, setShowIosInstallModal] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+
+  const t = HEADER_TEXT[language];
+  const navItems: Array<{ id: AppView; label: string }> = [
+    { id: 'home', label: t.nav.home },
+    { id: 'request', label: t.nav.request },
+    { id: 'satisfaction', label: t.nav.satisfaction },
+    { id: 'track', label: t.nav.track },
+    { id: 'admin', label: t.nav.admin },
+  ];
 
   const handleNavClick = (view: AppView) => {
     onNavigate(view);
@@ -75,39 +95,36 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
       {/* Phichit Hospital Official MOPH Top Strip */}
       <div className="no-print bg-[#006837] text-white border-b-2 border-amber-500">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs sm:px-6">
-          <p className="font-medium tracking-wide">
-            โรงพยาบาลพิจิตร · กลุ่มงานเวชระเบียนและสถิติ (Phichit Hospital)
-          </p>
-          <p className="hidden sm:block text-emerald-100">
-            วันจันทร์–ศุกร์ 08.30–16.30 น. · โทร. 056-611-230
-          </p>
+          <p className="font-medium tracking-wide">{t.topStripLeft}</p>
+          <p className="hidden sm:block text-emerald-100">{t.topStripRight}</p>
         </div>
       </div>
 
       {/* Strict 3-Zone Top Bar */}
       <header className="no-print sticky top-0 z-40 border-b border-emerald-200/80 bg-white/95 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-950/95">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-3 sm:px-6">
-          {/* Zone 1: Single-line Brand Wordmark */}
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:gap-6 sm:px-6">
+          {/* Zone 1: Responsive Hospital Emblem Logo + Wordmark */}
           <button
             type="button"
             onClick={() => handleNavClick('home')}
-            className="flex items-center gap-2.5 text-left text-base font-bold tracking-tight text-emerald-950 dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 sm:text-lg"
+            className="flex min-w-0 items-center gap-2.5 sm:gap-3 text-left text-sm font-bold tracking-tight text-emerald-950 dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 sm:text-base md:text-lg"
           >
-            <span
-              aria-hidden="true"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#006837] text-sm font-bold text-white shadow-xs"
-            >
-              พจ
-            </span>
-            <span>รพ.พิจิตร · ขอประวัติการรักษา</span>
+            <img
+              src={logoFailed ? '/icon.svg' : '/src/assets/images/phichit_hospital_logo_1796524558191.jpg'}
+              alt={t.brandLogoAlt}
+              referrerPolicy="no-referrer"
+              onError={() => setLogoFailed(true)}
+              className="h-9 w-9 sm:h-10 sm:w-10 md:h-11 md:w-11 rounded-full border border-emerald-200/80 bg-white p-0.5 object-contain shrink-0"
+            />
+            <span className="truncate max-w-[185px] sm:max-w-none">{t.brandShort}</span>
           </button>
 
           {/* Zone 2: 5 Clean Single-Line Nav Links */}
           <nav
-            aria-label="เมนูหลัก"
-            className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300"
+            aria-label={language === 'en' ? 'Main navigation' : 'เมนูหลัก'}
+            className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600 dark:text-slate-300"
           >
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const active = activeView === item.id;
               return (
                 <button
@@ -143,12 +160,12 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                   <button
                     type="button"
                     onClick={onMemberLogout}
-                    title="ออกจากระบบสมาชิก"
-                    aria-label="ออกจากระบบสมาชิก"
+                    title={t.logoutFull}
+                    aria-label={t.logoutFull}
                     className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300"
                   >
                     <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>ออก</span>
+                    <span>{t.logoutShort}</span>
                   </button>
                 )}
               </div>
@@ -159,14 +176,22 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 className="hidden sm:inline-flex items-center gap-2 rounded-lg bg-[#006837] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-800 whitespace-nowrap shrink-0 dark:bg-emerald-600 dark:hover:bg-emerald-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
               >
                 <UserPlus className="h-4 w-4" aria-hidden="true" />
-                <span>เข้าสู่ระบบ / สมัครสมาชิก</span>
+                <span>{t.memberLoginBtn}</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              aria-label={mobileMenuOpen ? 'ปิดเมนูนำทาง' : 'เปิดเมนูนำทาง'}
+              aria-label={
+                mobileMenuOpen
+                  ? language === 'en'
+                    ? 'Close navigation menu'
+                    : 'ปิดเมนูนำทาง'
+                  : language === 'en'
+                    ? 'Open navigation menu'
+                    : 'เปิดเมนูนำทาง'
+              }
               aria-expanded={mobileMenuOpen}
               className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 lg:hidden"
             >
@@ -178,8 +203,8 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         {/* Mobile Drawer Navigation */}
         {mobileMenuOpen && (
           <div className="border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-950 lg:hidden">
-            <nav aria-label="เมนูมือถือ" className="flex flex-col gap-1">
-              {NAV_ITEMS.map((item) => {
+            <nav aria-label={language === 'en' ? 'Mobile navigation' : 'เมนูมือถือ'} className="flex flex-col gap-1">
+              {navItems.map((item) => {
                 const active = activeView === item.id;
                 return (
                   <button
@@ -196,13 +221,43 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                   </button>
                 );
               })}
+
+              {/* Language Switch inside Mobile Drawer */}
+              <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  <Globe className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                  <span>{t.languageLabel}</span>
+                </span>
+                <div className="flex items-center rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-950">
+                  {(['th', 'en'] as AppLanguage[]).map((langCode) => (
+                    <button
+                      key={langCode}
+                      type="button"
+                      onClick={() => onChangeLanguage(langCode)}
+                      aria-pressed={language === langCode}
+                      className={`min-h-[30px] rounded-md px-2.5 text-xs font-bold uppercase transition-colors ${
+                        language === langCode
+                          ? 'bg-[#006837] text-white dark:bg-emerald-600'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                      }`}
+                    >
+                      {langCode === 'th' ? 'ไทย' : 'EN'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <button
                 type="button"
                 onClick={() => handleNavClick('member')}
                 className="mt-2 flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#006837] px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 dark:bg-emerald-600"
               >
                 <UserPlus className="h-4 w-4" aria-hidden="true" />
-                <span>{currentMemberName ? `บัญชีสมาชิก: ${currentMemberName}` : 'เข้าสู่ระบบ / สมัครสมาชิก'}</span>
+                <span>
+                  {currentMemberName
+                    ? `${t.memberAccountPrefix} ${currentMemberName}`
+                    : t.memberLoginBtn}
+                </span>
               </button>
               {currentMemberName && onMemberLogout && (
                 <button
@@ -214,12 +269,12 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                   className="mt-1 flex min-h-[42px] items-center justify-center gap-2 rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300"
                 >
                   <LogOut className="h-4 w-4" aria-hidden="true" />
-                  <span>ออกจากระบบสมาชิก</span>
+                  <span>{t.logoutFull}</span>
                 </button>
               )}
               {currentAdminUsername && (
                 <p className="mt-2 text-center font-mono text-xs text-emerald-700 dark:text-emerald-300">
-                  ผู้ดูแลที่ใช้งานอยู่: {currentAdminUsername}
+                  {t.activeAdminPrefix} {currentAdminUsername}
                 </p>
               )}
             </nav>
@@ -227,18 +282,22 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         )}
       </header>
 
-      {/* Non-Sticky Accessibility & Connectivity Workspace Toolbar */}
+      {/* Non-Sticky Accessibility, Language & Connectivity Workspace Toolbar */}
       <div className="no-print border-b border-emerald-100 bg-emerald-50/50 dark:border-slate-800/80 dark:bg-slate-900/60">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             {/* Font Size Control */}
-            <div className="flex items-center gap-1.5" role="group" aria-label="ปรับขนาดตัวอักษร">
+            <div
+              className="flex items-center gap-1.5"
+              role="group"
+              aria-label={t.fontSizeLabel}
+            >
               <Type className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
               <span className="hidden text-xs text-slate-600 dark:text-slate-300 sm:inline">
-                ขนาดตัวอักษร
+                {t.fontSizeLabel}
               </span>
               <div className="flex items-center rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900">
-                {FONT_LABELS.map((item) => {
+                {FONT_LABELS[language].map((item) => {
                   const selected = fontScale === item.id;
                   return (
                     <button
@@ -265,28 +324,61 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             <button
               type="button"
               onClick={onToggleDarkMode}
-              aria-label={darkMode ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดกลางคืน'}
+              aria-label={darkMode ? t.darkModeToLight : t.darkModeToDark}
               className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
             >
               {darkMode ? (
                 <>
                   <Sun className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-                  <span>โหมดสว่าง</span>
+                  <span>{t.darkModeToLight}</span>
                 </>
               ) : (
                 <>
                   <Moon className="h-3.5 w-3.5 text-slate-600" aria-hidden="true" />
-                  <span>โหมดกลางคืน</span>
+                  <span>{t.darkModeToDark}</span>
                 </>
               )}
             </button>
+
+            {/* Language Switcher (TH | EN) */}
+            <div
+              className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900"
+              role="group"
+              aria-label={t.languageLabel}
+            >
+              <Globe className="ml-1.5 h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => onChangeLanguage('th')}
+                aria-pressed={language === 'th'}
+                className={`min-h-[30px] rounded-md px-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                  language === 'th'
+                    ? 'bg-[#006837] text-white dark:bg-emerald-600'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                }`}
+              >
+                TH · ไทย
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeLanguage('en')}
+                aria-pressed={language === 'en'}
+                className={`min-h-[30px] rounded-md px-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                  language === 'en'
+                    ? 'bg-[#006837] text-white dark:bg-emerald-600'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                }`}
+              >
+                EN
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {!isOnline && (
               <div className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1 text-xs font-medium text-white">
                 <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>โหมดออฟไลน์ · บันทึกข้อมูลลงเครื่องอัตโนมัติ</span>
+                <span>{t.offlineBadge}</span>
               </div>
             )}
 
@@ -299,7 +391,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               >
                 <CloudUpload className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="font-mono tabular-nums">
-                  รอซิงค์ออฟไลน์ ({pendingOfflineCount})
+                  {t.syncOfflinePrefix} ({pendingOfflineCount})
                 </span>
               </button>
             )}
@@ -311,7 +403,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-emerald-700/30 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 dark:border-emerald-600/40 dark:bg-emerald-950/60 dark:text-emerald-200 whitespace-nowrap shrink-0"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>ติดตั้งแอปบนอุปกรณ์</span>
+                <span>{t.installPwa}</span>
               </button>
             )}
 
@@ -322,7 +414,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 whitespace-nowrap shrink-0"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>วิธีติดตั้งบน iOS</span>
+                <span>{t.installIos}</span>
               </button>
             )}
           </div>
@@ -338,19 +430,27 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         >
           <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
             <h3 id="ios-install-title" className="text-lg font-semibold text-slate-900 dark:text-white">
-              ติดตั้งแอปบน iPhone / iPad
+              {t.iosTitle}
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-              1. กดปุ่ม <strong>แชร์ (Share)</strong> ที่แถบเครื่องมือ Safari
-              <br />
-              2. เลื่อนลงแล้วเลือก <strong>เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)</strong>
-            </p>
+            {language === 'en' ? (
+              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                1. Tap the <strong>Share</strong> button in Safari toolbar
+                <br />
+                2. Scroll down and select <strong>Add to Home Screen</strong>
+              </p>
+            ) : (
+              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                1. กดปุ่ม <strong>แชร์ (Share)</strong> ที่แถบเครื่องมือ Safari
+                <br />
+                2. เลื่อนลงแล้วเลือก <strong>เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)</strong>
+              </p>
+            )}
             <button
               type="button"
               onClick={() => setShowIosInstallModal(false)}
               className="mt-4 w-full rounded-lg bg-[#006837] py-2.5 text-sm font-medium text-white hover:bg-emerald-800 dark:bg-emerald-600"
             >
-              ปิดหน้าต่าง
+              {t.iosClose}
             </button>
           </div>
         </div>
@@ -358,3 +458,4 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
     </>
   );
 };
+

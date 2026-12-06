@@ -1,5 +1,7 @@
 import crypto from 'node:crypto';
 import {
+  countRequestAttachments,
+  getCaseTypeOption,
   getSatisfactionEmoji,
   MEMBER_STATUS_LABELS,
   PHICHIT_HOSPITAL_INFO,
@@ -271,6 +273,7 @@ export function buildSpreadsheetRows(data: SheetsExportDataset): Record<string, 
     Requests: [
       [
         'รหัสคำขอ',
+        'ประเภทกรณี',
         'ผู้ยื่นคำขอ',
         'เลขบัตร (ปกปิด)',
         'เบอร์โทร',
@@ -283,26 +286,35 @@ export function buildSpreadsheetRows(data: SheetsExportDataset): Record<string, 
         'ช่องทางรับเอกสาร',
         'รับแทน/มอบอำนาจ',
         'สถานะปัจจุบัน',
+        'สถานะไฟล์แนบ (PDPA)',
         'เลขพัสดุ/หมายเหตุ',
         'วันที่ยื่น',
       ],
-      ...data.requests.map((r) => [
-        r.requestCode,
-        r.applicantName,
-        r.maskedNationalId,
-        r.phone,
-        r.email,
-        r.lineUserId || '-',
-        r.reasonLabel,
-        r.feeBaht,
-        r.businessDays,
-        r.estimatedReadyDate,
-        r.deliveryMethod === 'self' ? 'ติดต่อรับด้วยตัวเอง' : 'ส่งทางไปรษณีย์',
-        r.isProxy ? `มอบอำนาจ: ${r.proxyName || '-'}` : 'รับด้วยตัวเอง',
-        REQUEST_STATUS_LABELS[r.status] || r.status,
-        r.trackingNumber || r.adminNote || '-',
-        r.createdAt,
-      ]),
+      ...data.requests.map((r) => {
+        const remainingCount = countRequestAttachments(r.attachments);
+        const fileStatus = r.attachmentsDeletedAt
+          ? `ลบไฟล์อัตโนมัติแล้ว (${r.deletedAttachmentCount || 0} ไฟล์)`
+          : `คงเหลือ ${remainingCount} ไฟล์`;
+        return [
+          r.requestCode,
+          getCaseTypeOption(r.caseType).label,
+          r.applicantName,
+          r.maskedNationalId,
+          r.phone,
+          r.email,
+          r.lineUserId || '-',
+          r.reasonLabel,
+          r.feeBaht,
+          r.businessDays,
+          r.estimatedReadyDate,
+          r.deliveryMethod === 'self' ? 'ติดต่อรับด้วยตัวเอง' : 'ส่งทางไปรษณีย์',
+          r.isProxy ? `มอบอำนาจ: ${r.proxyName || '-'}` : 'รับด้วยตัวเอง',
+          REQUEST_STATUS_LABELS[r.status] || r.status,
+          fileStatus,
+          r.trackingNumber || r.adminNote || '-',
+          r.createdAt,
+        ];
+      }),
     ],
     Satisfaction: [
       [

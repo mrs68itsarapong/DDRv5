@@ -21,17 +21,23 @@ import {
   Search,
   Server,
   ShieldCheck,
+  Trash2,
   UserCheck,
   Users,
 } from 'lucide-react';
 import {
-  MEMBER_STATUS_LABELS,
+  countRequestAttachments,
+  getCaseTypeOption,
+  getMemberStatusLabel,
+  getRequestStatusLabel,
+  isRegisteredMemberRequest,
+  listRequestAttachments,
   PHICHIT_HOSPITAL_INFO,
-  REQUEST_STATUS_LABELS,
   TARGET_SPREADSHEET_ID,
 } from '../shared/medicalRules';
 import type {
   AdminProfile,
+  AppLanguage,
   DailySummaryReport,
   LineNotificationLog,
   MedicalRecordRequest,
@@ -54,9 +60,13 @@ import { QrCodePanel } from './QrCodePanel';
 
 interface AdminMemberRecord extends MemberProfile {
   requestCount?: number;
+  pendingRequestCount?: number;
+  totalUploadedFileCount?: number;
+  deletedFileCount?: number;
 }
 
 interface AdminDashboardViewProps {
+  language?: AppLanguage;
   currentAdmin: AdminProfile | null;
   adminToken: string | null;
   securityAlerts: SecurityAlert[];
@@ -87,6 +97,7 @@ const ALL_STATUSES: RequestStatus[] = [
 const ALL_MEMBER_STATUSES: MemberStatus[] = ['active', 'pending_verify', 'suspended'];
 
 export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
+  language = 'th',
   currentAdmin,
   adminToken,
   securityAlerts,
@@ -101,6 +112,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   onAdminProfileUpdated,
   onConfigUpdated,
 }) => {
+  const isEn = language === 'en';
+
   // Direct 1-step Admin Login state (No 2FA)
   const [username, setUsername] = useState('admin01');
   const [password, setPassword] = useState('');
@@ -135,7 +148,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     message: string;
   }>({
     status: 'checking',
-    message: 'กำลังตรวจสอบการเชื่อมต่อเซิร์ฟเวอร์...',
+    message: isEn ? 'Checking server connection...' : 'กำลังตรวจสอบการเชื่อมต่อเซิร์ฟเวอร์...',
   });
 
   // Request Filters & Modals
@@ -145,6 +158,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [nextStatus, setNextStatus] = useState<RequestStatus>('verifying');
   const [nextTracking, setNextTracking] = useState('');
   const [nextNote, setNextNote] = useState('');
+  const [requestActionMsg, setRequestActionMsg] = useState<string | null>(null);
   const [previewRequestDocs, setPreviewRequestDocs] = useState<{
     requestCode: string;
     activeIndex: number;
@@ -157,6 +171,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [nextMemberStatus, setNextMemberStatus] = useState<MemberStatus>('active');
   const [nextMemberNote, setNextMemberNote] = useState('');
   const [memberStatusMsg, setMemberStatusMsg] = useState<string | null>(null);
+  const [completingMemberId, setCompletingMemberId] = useState<string | null>(null);
 
   // 6-Admin Editor State
   const [selectedAdminId, setSelectedAdminId] = useState<string>('admin01');
@@ -368,6 +383,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const handleUpdateRequestStatus = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingRequest || !adminToken) return;
+    setRequestActionMsg(null);
     const res = await fetch(`/api/admin/requests/${editingRequest.id}/status`, {
       method: 'PATCH',
       headers: {
@@ -380,9 +396,78 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         note: nextNote,
       }),
     });
-    if (res.ok) {
-      setEditingRequest(null);
+    const data = (await res.json()) as {
+      request?: MedicalRecordRequest;
+      filesAutoDeletedCount?: number;
+      error?: string;
+    };
+    if (!res.ok) {
+      setRequestActionMsg(
+        data.error || (isEn ? 'Unable to update request status.' : 'ไม่สามารถอัปเดตสถานะคำขอได้')
+      );
+      return;
+    }
+    const deletedCount = data.filesAutoDeletedCount ?? 0;
+    const statusLabel = getRequestStatusLabel(nextStatus, language);
+    setRequestActionMsg(
+      deletedCount > 0
+        ? isEn
+          ? `Updated ${editingRequest.requestCode} to "${statusLabel}". ${deletedCount} uploaded member files were automatically deleted (PDPA).`
+          : `อัปเดตคำขอ ${editingRequest.requestCode} เป็น "${statusLabel}" และลบไฟล์ที่สมาชิกอัปโหลดไว้จำนวน ${deletedCount} ไฟล์อัตโนมัติตาม PDPA เรียบร้อยแล้ว`
+        : isEn
+          ? `Updated ${editingRequest.requestCode} to "${statusLabel}" and sent LINE notification.`
+          : `อัปเดตสถานะคำขอ ${editingRequest.requestCode} เป็น "${statusLabel}" และส่งแจ้งเตือน LINE เรียบร้อยแล้ว`
+    );
+    setEditingRequest(null);
+    await loadConsoleData();
+  };
+
+  const handleCompleteMemberRequests = async (member: AdminMemberRecord) => {
+    if (!adminToken) return;
+    setMemberStatusMsg(null);
+    setCompletingMemberId(member.id);
+    try {
+      const res = await fetch(`/api/admin/members/${member.id}/complete-requests`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({
+          note: isEn
+            ? 'Completed by admin — uploaded files auto-deleted under PDPA'
+            : 'เจ้าหน้าที่ดำเนินการเสร็จสิ้นและลบไฟล์ที่อัปโหลดอัตโนมัติ (PDPA)',
+        }),
+      });
+      const data = (await res.json()) as {
+        updatedRequestCount?: number;
+        filesAutoDeletedCount?: number;
+        affectedCodes?: string[];
+        error?: string;
+      };
+      if (!res.ok) {
+        setMemberStatusMsg(
+          data.error ||
+            (isEn
+              ? 'No pending requests or uploaded files found for this member.'
+              : 'ไม่มีคำขอหรือไฟล์อัปโหลดคงค้างของสมาชิกท่านนี้')
+        );
+        return;
+      }
+      const codesText = (data.affectedCodes || []).join(', ');
+      const purgedCount = data.filesAutoDeletedCount ?? 0;
+      setMemberStatusMsg(
+        isEn
+          ? `Completed requests (${codesText || data.updatedRequestCount || 0}) for ${member.fullName} and auto-deleted ${purgedCount} uploaded files (PDPA).`
+          : `ปิดรายการคำขอของสมาชิก "${member.fullName}" (${codesText || `${data.updatedRequestCount ?? 0} รายการ`}) และลบไฟล์ที่อัปโหลดอัตโนมัติ ${purgedCount} ไฟล์ตาม PDPA เรียบร้อยแล้ว`
+      );
       await loadConsoleData();
+    } catch {
+      setMemberStatusMsg(
+        isEn ? 'Failed to connect to server.' : 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ในขณะนี้'
+      );
+    } finally {
+      setCompletingMemberId(null);
     }
   };
 
@@ -403,11 +488,16 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     });
     const data = (await res.json()) as { member?: MemberProfile; error?: string };
     if (!res.ok || !data.member) {
-      setMemberStatusMsg(data.error || 'อัปเดตสถานะสมาชิกไม่สำเร็จ');
+      setMemberStatusMsg(
+        data.error || (isEn ? 'Failed to update member status' : 'อัปเดตสถานะสมาชิกไม่สำเร็จ')
+      );
       return;
     }
+    const label = getMemberStatusLabel(data.member.memberStatus, language);
     setMemberStatusMsg(
-      `อัปเดตสถานะสมาชิก "${data.member.fullName}" เป็น "${MEMBER_STATUS_LABELS[data.member.memberStatus]}" และแจ้งเตือน LINE พร้อมบันทึกลง Google Sheets แล้ว`
+      isEn
+        ? `Updated member "${data.member.fullName}" to "${label}" and logged to LINE & Google Sheets.`
+        : `อัปเดตสถานะสมาชิก "${data.member.fullName}" เป็น "${label}" และแจ้งเตือน LINE พร้อมบันทึกลง Google Sheets แล้ว`
     );
     setEditingMember(null);
     await loadConsoleData();
@@ -706,10 +796,22 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       <div className="mx-auto max-w-md space-y-6">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-            เข้าสู่ระบบผู้ดูแลระบบ รพ.พิจิตร (6 บัญชี)
+            {isEn
+              ? 'Phichit Hospital Admin Sign In (6 Accounts)'
+              : 'เข้าสู่ระบบผู้ดูแลระบบ รพ.พิจิตร (6 บัญชี)'}
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            เลือกผู้ดูแล (<span className="font-mono">admin01</span> – <span className="font-mono">admin06</span>) และกรอกรหัสผ่านเพื่อเข้าใช้งานทันที (ยกเลิกระบบ 2FA แล้ว)
+            {isEn ? (
+              <>
+                Select an admin account (<span className="font-mono">admin01</span> –{' '}
+                <span className="font-mono">admin06</span>) and enter password for direct access (2FA disabled).
+              </>
+            ) : (
+              <>
+                เลือกผู้ดูแล (<span className="font-mono">admin01</span> –{' '}
+                <span className="font-mono">admin06</span>) และกรอกรหัสผ่านเพื่อเข้าใช้งานทันที (ยกเลิกระบบ 2FA แล้ว)
+              </>
+            )}
           </p>
         </div>
 
@@ -725,7 +827,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         >
           <div>
             <label htmlFor="admin-username" className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-              เลือกไอดีผู้ดูแลระบบ (6 บัญชี)
+              {isEn ? 'Admin Account (6 Roles)' : 'เลือกไอดีผู้ดูแลระบบ (6 บัญชี)'}
             </label>
             <select
               id="admin-username"
@@ -733,25 +835,37 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               onChange={(e) => setUsername(e.target.value)}
               className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             >
-              <option value="admin01">admin01 — หัวหน้าผู้ดูแลระบบ (Super Admin)</option>
-              <option value="admin02">admin02 — เจ้าหน้าที่ตรวจสอบคำร้อง 1</option>
-              <option value="admin03">admin03 — เจ้าหน้าที่ตรวจสอบคำร้อง 2</option>
-              <option value="admin04">admin04 — เจ้าหน้าที่จัดทำสำเนาเวชระเบียน</option>
-              <option value="admin05">admin05 — เจ้าหน้าที่การเงินและไปรษณีย์</option>
-              <option value="admin06">admin06 — เจ้าหน้าที่คุณภาพและความปลอดภัยข้อมูล</option>
+              <option value="admin01">
+                {isEn ? 'admin01 — Head Admin (Super Admin)' : 'admin01 — หัวหน้าผู้ดูแลระบบ (Super Admin)'}
+              </option>
+              <option value="admin02">
+                {isEn ? 'admin02 — Document Officer 1' : 'admin02 — เจ้าหน้าที่ตรวจสอบคำร้อง 1'}
+              </option>
+              <option value="admin03">
+                {isEn ? 'admin03 — Document Officer 2' : 'admin03 — เจ้าหน้าที่ตรวจสอบคำร้อง 2'}
+              </option>
+              <option value="admin04">
+                {isEn ? 'admin04 — Medical Record Copy Officer' : 'admin04 — เจ้าหน้าที่จัดทำสำเนาเวชระเบียน'}
+              </option>
+              <option value="admin05">
+                {isEn ? 'admin05 — Finance & Postal Officer' : 'admin05 — เจ้าหน้าที่การเงินและไปรษณีย์'}
+              </option>
+              <option value="admin06">
+                {isEn ? 'admin06 — Data Quality & Security Officer' : 'admin06 — เจ้าหน้าที่คุณภาพและความปลอดภัยข้อมูล'}
+              </option>
             </select>
           </div>
 
           <div>
             <label htmlFor="admin-password" className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-              รหัสผ่านผู้ดูแลระบบ
+              {isEn ? 'Admin Password' : 'รหัสผ่านผู้ดูแลระบบ'}
             </label>
             <input
               id="admin-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="กรอกรหัสผ่านผู้ดูแล"
+              placeholder={isEn ? 'Enter admin password' : 'กรอกรหัสผ่านผู้ดูแล'}
               className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
           </div>
@@ -761,7 +875,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             disabled={authLoading}
             className="min-h-[44px] w-full rounded-lg bg-[#006837] py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
           >
-            {authLoading ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบผู้ดูแลทันที'}
+            {authLoading
+              ? isEn
+                ? 'Signing in...'
+                : 'กำลังเข้าสู่ระบบ...'
+              : isEn
+                ? 'Sign In to Admin Console'
+                : 'เข้าสู่ระบบผู้ดูแลทันที'}
           </button>
         </form>
       </div>
@@ -781,7 +901,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           />
           <div>
             <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-              แดชบอร์ดผู้ดูแลระบบ รพ.พิจิตร · {currentAdmin.fullName}
+              {isEn ? 'Phichit Hospital Admin Console' : 'แดชบอร์ดผู้ดูแลระบบ รพ.พิจิตร'} · {currentAdmin.fullName}
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               <span className="font-mono font-semibold text-[#006837] dark:text-emerald-300">{currentAdmin.username}</span> · {currentAdmin.roleTitle} · {currentAdmin.department}
@@ -798,7 +918,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-200 whitespace-nowrap shrink-0"
               >
                 <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-                <span>ส่งออก Excel (.xlsx)</span>
+                <span>{isEn ? 'Export Excel (.xlsx)' : 'ส่งออก Excel (.xlsx)'}</span>
               </button>
               <button
                 type="button"
@@ -806,7 +926,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 whitespace-nowrap shrink-0"
               >
                 <Printer className="h-4 w-4" aria-hidden="true" />
-                <span>พิมพ์ / PDF</span>
+                <span>{isEn ? 'Print / PDF' : 'พิมพ์ / PDF'}</span>
               </button>
             </>
           )}
@@ -816,7 +936,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-slate-900 dark:text-red-300 whitespace-nowrap shrink-0"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
-            <span>ออกจากระบบ</span>
+            <span>{isEn ? 'Sign Out' : 'ออกจากระบบ'}</span>
           </button>
         </div>
       </div>
@@ -825,11 +945,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       <div className="no-print flex flex-wrap gap-1.5 rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-1 dark:border-slate-800 dark:bg-slate-900">
         {(
           [
-            { id: 'requests', label: 'สรุปรายวันและคำขอ', icon: RefreshCw },
-            { id: 'members', label: 'สมาชิกที่ลงทะเบียน', icon: UserCheck },
-            { id: 'admins', label: 'ผู้ดูแล 6 บัญชี & สร้างรหัสผ่าน', icon: Users },
-            { id: 'cloud', label: 'Google Sheets & QR Code', icon: Server },
-            { id: 'security', label: 'แจ้งเตือน LINE & กิจกรรมระบบ', icon: ShieldCheck },
+            { id: 'requests', label: isEn ? 'Daily Summary & Requests' : 'สรุปรายวันและคำขอ', icon: RefreshCw },
+            { id: 'members', label: isEn ? 'Registered Members & PDPA' : 'สมาชิกที่ลงทะเบียน & ลบไฟล์', icon: UserCheck },
+            { id: 'admins', label: isEn ? '6 Admins & Passwords' : 'ผู้ดูแล 6 บัญชี & สร้างรหัสผ่าน', icon: Users },
+            { id: 'cloud', label: isEn ? 'Google Sheets & QR Code' : 'Google Sheets & QR Code', icon: Server },
+            { id: 'security', label: isEn ? 'LINE Replies & System Logs' : 'แจ้งเตือน LINE & กิจกรรมระบบ', icon: ShieldCheck },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -856,27 +976,36 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       {activeTab === 'requests' && (
         <div className="space-y-6">
           {dailySummary && (
-            <section aria-label="สรุปรายงานสถานะคำขอรายวัน" className="space-y-4">
+            <section
+              aria-label={isEn ? 'Daily Request Summary' : 'สรุปรายงานสถานะคำขอรายวัน'}
+              className="space-y-4"
+            >
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                  สรุปรายงานสถานะคำขอรายวัน ({dailySummary.date})
+                  {isEn ? 'Daily Request Summary' : 'สรุปรายงานสถานะคำขอรายวัน'} ({dailySummary.date})
                 </h2>
               </div>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
                 <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">คำขอวันนี้</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {isEn ? 'Requests Today' : 'คำขอวันนี้'}
+                  </p>
                   <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
                     {dailySummary.totalToday}
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">คำขอทั้งหมด</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {isEn ? 'Total Requests' : 'คำขอทั้งหมด'}
+                  </p>
                   <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
                     {dailySummary.totalAllTime}
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">รอดำเนินการ/กำลังทำ</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {isEn ? 'In Progress' : 'รอดำเนินการ/กำลังทำ'}
+                  </p>
                   <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-amber-700 dark:text-amber-400">
                     {dailySummary.byStatus.submitted +
                       dailySummary.byStatus.verifying +
@@ -884,7 +1013,9 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">พร้อมรับ/จัดส่งแล้ว</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {isEn ? 'Ready / Completed' : 'พร้อมรับ/จัดส่งแล้ว'}
+                  </p>
                   <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
                     {dailySummary.byStatus.ready +
                       dailySummary.byStatus.shipped +
@@ -892,7 +1023,9 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   </p>
                 </div>
                 <div className="col-span-2 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:col-span-1">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">ค่าธรรมเนียมวันนี้</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {isEn ? 'Fees Today' : 'ค่าธรรมเนียมวันนี้'}
+                  </p>
                   <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#006837] dark:text-emerald-300">
                     {dailySummary.revenueTodayBaht.toLocaleString()} ฿
                   </p>
@@ -901,26 +1034,37 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             </section>
           )}
 
+          {requestActionMsg && (
+            <div
+              role="status"
+              className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100"
+            >
+              {requestActionMsg}
+            </div>
+          )}
+
           {/* Filter & Search Bar */}
           <div className="no-print flex flex-wrap items-center justify-between gap-3">
             <input
               type="search"
-              aria-label="ค้นหาคำขอในหน้าผู้ดูแล"
+              aria-label={isEn ? 'Search requests in admin' : 'ค้นหาคำขอในหน้าผู้ดูแล'}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="ค้นหาด้วยรหัสคำขอ ชื่อ หรือเลขบัตร..."
+              placeholder={isEn ? 'Search by code, name, or National ID...' : 'ค้นหาด้วยรหัสคำขอ ชื่อ หรือเลขบัตร...'}
               className="min-h-[40px] w-full max-w-sm rounded-lg border border-slate-300 bg-white px-3.5 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
             <select
-              aria-label="กรองตามสถานะคำขอ"
+              aria-label={isEn ? 'Filter by request status' : 'กรองตามสถานะคำขอ'}
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             >
-              <option value="all">ทุกสถานะ ({requests.length})</option>
+              <option value="all">
+                {isEn ? `All Statuses (${requests.length})` : `ทุกสถานะ (${requests.length})`}
+              </option>
               {ALL_STATUSES.map((st) => (
                 <option key={st} value={st}>
-                  {REQUEST_STATUS_LABELS[st]}
+                  {getRequestStatusLabel(st, language)}
                 </option>
               ))}
             </select>
@@ -931,115 +1075,123 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300">
-                  <th className="px-4 py-3 font-semibold">รหัสคำขอ</th>
-                  <th className="px-4 py-3 font-semibold">ผู้ยื่นคำขอ / บัตร ปชช.</th>
-                  <th className="px-4 py-3 font-semibold">เหตุผล & ช่องทางรับ</th>
-                  <th className="px-4 py-3 text-right font-semibold">ค่าธรรมเนียม</th>
-                  <th className="px-4 py-3 font-semibold">สถานะ</th>
-                  <th className="no-print px-4 py-3 text-right font-semibold">จัดการ</th>
+                  <th className="px-4 py-3 font-semibold">{isEn ? 'Request Code' : 'รหัสคำขอ'}</th>
+                  <th className="px-4 py-3 font-semibold">{isEn ? 'Applicant / National ID' : 'ผู้ยื่นคำขอ / บัตร ปชช.'}</th>
+                  <th className="px-4 py-3 font-semibold">{isEn ? 'Case Type & Delivery' : 'ประเภทคำขอ & ช่องทางรับ'}</th>
+                  <th className="px-4 py-3 text-right font-semibold">{isEn ? 'Fee' : 'ค่าธรรมเนียม'}</th>
+                  <th className="px-4 py-3 font-semibold">{isEn ? 'Status' : 'สถานะ'}</th>
+                  <th className="no-print px-4 py-3 text-right font-semibold">{isEn ? 'Actions' : 'จัดการ'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filteredRequests.map((req) => (
-                  <tr key={req.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
-                    <td className="px-4 py-3 font-mono text-xs font-bold text-[#006837] dark:text-emerald-300 whitespace-nowrap">
-                      {req.requestCode}
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-slate-900 dark:text-white">{req.applicantName}</p>
-                      <p className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
-                        {req.maskedNationalId} · {req.phone}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="text-slate-900 dark:text-white">{req.reasonLabel}</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {req.deliveryMethod === 'self' ? 'ติดต่อรับด้วยตัวเอง' : 'ไปรษณีย์'}
-                        {req.isProxy ? ' · มอบอำนาจรับแทน' : ''}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-white whitespace-nowrap">
-                      {req.feeBaht} ฿
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                        {REQUEST_STATUS_LABELS[req.status]}
-                      </span>
-                    </td>
-                    <td className="no-print px-4 py-3 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const docs: Array<{ label: string; file: UploadedAttachment }> = [
-                              { label: 'ใบคำร้องขอประวัติการรักษา', file: req.attachments.requestFormFile },
-                              { label: 'หนังสือยินยอมให้เปิดเผยประวัติฯ', file: req.attachments.consentFormFile },
-                              { label: 'สำเนาบัตรประชาชน', file: req.attachments.idCardCopyFile },
-                            ];
-                            if (req.isProxy) {
-                              if (req.attachments.proxyIdCardFile) {
-                                docs.push({ label: '1. สำเนาบัตรฯ ผู้มารับแทน', file: req.attachments.proxyIdCardFile });
-                              }
-                              if (req.attachments.proxyConsentAuthFile) {
-                                docs.push({ label: '2. หนังสือยินยอมและมอบอำนาจ', file: req.attachments.proxyConsentAuthFile });
-                              }
-                              if (req.attachments.medicalRecordCopyFormFile) {
-                                docs.push({ label: '3. แบบฟอร์มขอสำเนาเวชระเบียน', file: req.attachments.medicalRecordCopyFormFile });
-                              }
-                              if (req.attachments.requesterIdCardFile) {
-                                docs.push({ label: '4. สำเนาบัตรฯ ผู้ยื่นขอ', file: req.attachments.requesterIdCardFile });
-                              }
-                            }
-                            setPreviewRequestDocs({
-                              requestCode: req.requestCode,
-                              activeIndex: 0,
-                              items: docs,
-                            });
-                          }}
-                          className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
-                        >
-                          ดูเอกสาร ({req.isProxy ? 7 : 3})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingRequest(req);
-                            setNextStatus(req.status);
-                            setNextTracking(req.trackingNumber || '');
-                            setNextNote(req.adminNote || '');
-                          }}
-                          className="rounded-md bg-[#006837] px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
-                        >
-                          อัปเดตสถานะ
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                {filteredRequests.map((req) => {
+                  const caseOpt = getCaseTypeOption(req.caseType);
+                  const attCount = countRequestAttachments(req.attachments);
+                  const deletedCount = req.deletedAttachmentCount ?? 0;
+                  return (
+                    <tr key={req.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
+                      <td className="px-4 py-3 font-mono text-xs font-bold text-[#006837] dark:text-emerald-300 whitespace-nowrap">
+                        {req.requestCode}
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-slate-900 dark:text-white">{req.applicantName}</p>
+                        <p className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                          {req.maskedNationalId} · {req.phone}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-slate-900 dark:text-white">
+                          {isEn ? caseOpt.labelEn : caseOpt.label}
+                        </p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {req.reasonLabel} · {req.deliveryMethod === 'self' ? (isEn ? 'Hospital Pickup' : 'รับด้วยตัวเอง') : isEn ? 'Postal EMS' : 'ไปรษณีย์'}
+                          {req.isProxy ? (isEn ? ' · Proxy' : ' · มอบอำนาจ') : ''}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-white whitespace-nowrap">
+                        {req.feeBaht} ฿
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                          {getRequestStatusLabel(req.status, language)}
+                        </span>
+                      </td>
+                      <td className="no-print px-4 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-2">
+                          {attCount > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const docs = listRequestAttachments(req.attachments, language);
+                                setPreviewRequestDocs({
+                                  requestCode: req.requestCode,
+                                  activeIndex: 0,
+                                  items: docs,
+                                });
+                              }}
+                              className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                            >
+                              {isEn ? `View Files (${attCount})` : `ดูเอกสาร (${attCount})`}
+                            </button>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>
+                                {isEn
+                                  ? `Auto-deleted (PDPA · ${deletedCount})`
+                                  : `ลบไฟล์อัตโนมัติแล้ว (${deletedCount} ไฟล์)`}
+                              </span>
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingRequest(req);
+                              setNextStatus(req.status);
+                              setNextTracking(req.trackingNumber || '');
+                              setNextNote(req.adminNote || '');
+                            }}
+                            className="rounded-md bg-[#006837] px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
+                          >
+                            {isEn ? 'Update Status' : 'อัปเดตสถานะ'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         </div>
       )}
 
-      {/* TAB 2: REGISTERED MEMBERS & STATUS UPDATES */}
+      {/* TAB 2: REGISTERED MEMBERS & STATUS UPDATES + PDPA FILE PURGE */}
       {activeTab === 'members' && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                รายชื่อสมาชิกที่ลงทะเบียน ({members.length} บัญชี)
+                {isEn
+                  ? `Registered Members (${members.length} accounts)`
+                  : `รายชื่อสมาชิกที่ลงทะเบียน (${members.length} บัญชี)`}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                ผู้ดูแลระบบสามารถตรวจสอบและอัปเดตสถานะสมาชิกแต่ละราย พร้อมส่งแจ้งเตือนกลับทาง LINE และบันทึกลง Google Sheets
+                {isEn
+                  ? 'Update member status or complete pending requests to automatically purge uploaded files under PDPA.'
+                  : 'ผู้ดูแลระบบสามารถอัปเดตสถานะสมาชิกและกดเสร็จสิ้นรายการเพื่อให้ระบบลบไฟล์ที่อัปโหลดออกอัตโนมัติ (PDPA) พร้อมแจ้งเตือนทาง LINE'}
               </p>
             </div>
             <input
               type="search"
-              aria-label="ค้นหาสมาชิกที่ลงทะเบียน"
+              aria-label={isEn ? 'Search registered members' : 'ค้นหาสมาชิกที่ลงทะเบียน'}
               value={memberSearch}
               onChange={(e) => setMemberSearch(e.target.value)}
-              placeholder="ค้นหาชื่อ อีเมล เลขบัตร หรือ LINE ID..."
+              placeholder={
+                isEn
+                  ? 'Search name, email, National ID, or LINE ID...'
+                  : 'ค้นหาชื่อ อีเมล เลขบัตร หรือ LINE ID...'
+              }
               className="min-h-[40px] w-full max-w-sm rounded-lg border border-slate-300 bg-white px-3.5 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
           </div>
@@ -1054,24 +1206,28 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300">
-                  <th className="px-4 py-3 font-semibold">รหัสสมาชิก</th>
-                  <th className="px-4 py-3 font-semibold">ชื่อ-นามสกุล / บัตร ปชช.</th>
-                  <th className="px-4 py-3 font-semibold">อีเมล / โทรศัพท์ / LINE ID</th>
-                  <th className="px-4 py-3 font-semibold">สถานะสมาชิก</th>
-                  <th className="px-4 py-3 text-right font-semibold">คำขอ</th>
-                  <th className="px-4 py-3 text-right font-semibold">จัดการสถานะ</th>
+                  <th className="px-4 py-3 font-semibold">{isEn ? 'Member ID' : 'รหัสสมาชิก'}</th>
+                  <th className="px-4 py-3 font-semibold">{isEn ? 'Full Name / ID' : 'ชื่อ-นามสกุล / บัตร ปชช.'}</th>
+                  <th className="px-4 py-3 font-semibold">{isEn ? 'Email / Phone / LINE' : 'อีเมล / โทรศัพท์ / LINE ID'}</th>
+                  <th className="px-4 py-3 font-semibold">{isEn ? 'Member Status' : 'สถานะสมาชิก'}</th>
+                  <th className="px-4 py-3 text-right font-semibold">{isEn ? 'Requests / Uploaded Files' : 'คำขอ / ไฟล์แนบ'}</th>
+                  <th className="px-4 py-3 text-right font-semibold">{isEn ? 'Actions' : 'จัดการ'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredMembers.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500">
-                      ไม่พบข้อมูลสมาชิกที่ลงทะเบียน
+                      {isEn ? 'No registered members found' : 'ไม่พบข้อมูลสมาชิกที่ลงทะเบียน'}
                     </td>
                   </tr>
                 ) : (
                   filteredMembers.map((mem) => {
                     const st = mem.memberStatus || 'active';
+                    const activeFiles = mem.totalUploadedFileCount ?? 0;
+                    const deletedFiles = mem.deletedFileCount ?? 0;
+                    const pendingCount = mem.pendingRequestCount ?? 0;
+                    const canCompleteAndPurge = activeFiles > 0 || pendingCount > 0;
                     return (
                       <tr key={mem.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
                         <td className="px-4 py-3 font-mono text-xs font-bold text-[#006837] dark:text-emerald-300 whitespace-nowrap">
@@ -1099,7 +1255,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                                   : 'text-red-700 dark:text-red-400'
                             }`}
                           >
-                            {MEMBER_STATUS_LABELS[st]}
+                            {getMemberStatusLabel(st, language)}
                           </p>
                           {mem.statusNote && (
                             <p className="mt-0.5 max-w-[220px] truncate text-[11px] text-slate-500 dark:text-slate-400">
@@ -1107,21 +1263,52 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                             </p>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-slate-800 dark:text-slate-200">
-                          {mem.requestCount ?? 0}
+                        <td className="px-4 py-3 text-right text-xs">
+                          <p className="font-mono font-semibold tabular-nums text-slate-800 dark:text-slate-200">
+                            {mem.requestCount ?? 0} {isEn ? 'req' : 'คำขอ'} ·{' '}
+                            <span className={activeFiles > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-400'}>
+                              {activeFiles} {isEn ? 'active files' : 'ไฟล์ค้าง'}
+                            </span>
+                          </p>
+                          {deletedFiles > 0 && (
+                            <p className="mt-0.5 font-mono text-[11px] text-emerald-700 dark:text-emerald-400">
+                              {isEn ? `PDPA purged: ${deletedFiles}` : `ลบแล้ว (PDPA): ${deletedFiles} ไฟล์`}
+                            </p>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingMember(mem);
-                              setNextMemberStatus(st);
-                              setNextMemberNote(mem.statusNote || '');
-                            }}
-                            className="rounded-md bg-[#006837] px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
-                          >
-                            เปลี่ยนสถานะสมาชิก
-                          </button>
+                          <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingMember(mem);
+                                setNextMemberStatus(st);
+                                setNextMemberNote(mem.statusNote || '');
+                              }}
+                              className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                            >
+                              {isEn ? 'Member Status' : 'เปลี่ยนสถานะสมาชิก'}
+                            </button>
+                            {canCompleteAndPurge && (
+                              <button
+                                type="button"
+                                disabled={completingMemberId === mem.id}
+                                onClick={() => void handleCompleteMemberRequests(mem)}
+                                className="inline-flex items-center gap-1 rounded-md bg-[#006837] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 dark:bg-emerald-600"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>
+                                  {completingMemberId === mem.id
+                                    ? isEn
+                                      ? 'Completing...'
+                                      : 'กำลังดำเนินการ...'
+                                    : isEn
+                                      ? 'Complete & Purge Files'
+                                      : 'เสร็จสิ้นรายการ & ลบไฟล์'}
+                                </span>
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -1643,7 +1830,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           </div>
 
           {/* QR Code Panel in Admin Console */}
-          <QrCodePanel lineOaId={lineOaId} />
+          <QrCodePanel lineOaId={lineOaId} language={language} />
         </div>
       )}
 
@@ -1792,11 +1979,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900"
           >
             <h3 id="status-modal-title" className="text-lg font-bold text-slate-900 dark:text-white">
-              อัปเดตสถานะ — <span className="font-mono">{editingRequest.requestCode}</span>
+              {isEn ? 'Update Status' : 'อัปเดตสถานะ'} — <span className="font-mono">{editingRequest.requestCode}</span>
             </h3>
             <div>
               <label htmlFor="modal-status" className="block text-xs font-medium text-slate-700 dark:text-slate-200">
-                สถานะใหม่
+                {isEn ? 'New Status' : 'สถานะใหม่'}
               </label>
               <select
                 id="modal-status"
@@ -1806,27 +1993,41 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               >
                 {ALL_STATUSES.map((st) => (
                   <option key={st} value={st}>
-                    {REQUEST_STATUS_LABELS[st]}
+                    {getRequestStatusLabel(st, language)}
                   </option>
                 ))}
               </select>
             </div>
+            {nextStatus === 'completed' &&
+              (isRegisteredMemberRequest(editingRequest, members) || Boolean(editingRequest.memberId)) &&
+              countRequestAttachments(editingRequest.attachments) > 0 && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+                  <p className="font-bold">
+                    {isEn ? 'PDPA Automatic File Purge Notice' : 'แจ้งเตือนระบบลบไฟล์อัตโนมัติ (PDPA)'}
+                  </p>
+                  <p className="mt-0.5">
+                    {isEn
+                      ? `Saving as "Completed" will automatically delete all ${countRequestAttachments(editingRequest.attachments)} uploaded files from this registered member request.`
+                      : `เมื่อบันทึกเป็น "${getRequestStatusLabel('completed', language)}" ระบบจะลบไฟล์เอกสารที่สมาชิกอัปโหลดไว้ทั้งหมด (${countRequestAttachments(editingRequest.attachments)} ไฟล์) ออกทันทีเพื่อความปลอดภัยตาม PDPA`}
+                  </p>
+                </div>
+              )}
             <div>
               <label htmlFor="modal-tracking" className="block text-xs font-medium text-slate-700 dark:text-slate-200">
-                เลขพัสดุไปรษณีย์ (ถ้ามี)
+                {isEn ? 'Postal Tracking Number (optional)' : 'เลขพัสดุไปรษณีย์ (ถ้ามี)'}
               </label>
               <input
                 id="modal-tracking"
                 type="text"
                 value={nextTracking}
                 onChange={(e) => setNextTracking(e.target.value)}
-                placeholder="เช่น EF123456789TH"
+                placeholder="EF123456789TH"
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
             </div>
             <div>
               <label htmlFor="modal-note" className="block text-xs font-medium text-slate-700 dark:text-slate-200">
-                หมายเหตุถึงผู้ขอ (ส่งแจ้งเตือนตอบกลับทาง LINE)
+                {isEn ? 'Note to Applicant (Sent via LINE)' : 'หมายเหตุถึงผู้ขอ (ส่งแจ้งเตือนตอบกลับทาง LINE)'}
               </label>
               <textarea
                 id="modal-note"
@@ -1842,13 +2043,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 onClick={() => setEditingRequest(null)}
                 className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 dark:border-slate-700 dark:text-slate-200"
               >
-                ยกเลิก
+                {isEn ? 'Cancel' : 'ยกเลิก'}
               </button>
               <button
                 type="submit"
                 className="rounded-lg bg-[#006837] px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
               >
-                บันทึกและแจ้งเตือน LINE
+                {isEn ? 'Save & Notify LINE' : 'บันทึกและแจ้งเตือน LINE'}
               </button>
             </div>
           </form>
@@ -1868,14 +2069,14 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900"
           >
             <h3 id="member-status-modal-title" className="text-lg font-bold text-slate-900 dark:text-white">
-              อัปเดตสถานะสมาชิก — {editingMember.fullName}
+              {isEn ? 'Update Member Status' : 'อัปเดตสถานะสมาชิก'} — {editingMember.fullName}
             </h3>
             <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
-              {editingMember.id} · LINE: {editingMember.lineUserId || 'ไม่ได้ระบุ'}
+              {editingMember.id} · LINE: {editingMember.lineUserId || (isEn ? 'Not specified' : 'ไม่ได้ระบุ')}
             </p>
             <div>
               <label htmlFor="modal-mem-status" className="block text-xs font-medium text-slate-700 dark:text-slate-200">
-                สถานะบัญชีสมาชิก
+                {isEn ? 'Account Status' : 'สถานะบัญชีสมาชิก'}
               </label>
               <select
                 id="modal-mem-status"
@@ -1885,21 +2086,21 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               >
                 {ALL_MEMBER_STATUSES.map((st) => (
                   <option key={st} value={st}>
-                    {MEMBER_STATUS_LABELS[st]}
+                    {getMemberStatusLabel(st, language)}
                   </option>
                 ))}
               </select>
             </div>
             <div>
               <label htmlFor="modal-mem-note" className="block text-xs font-medium text-slate-700 dark:text-slate-200">
-                หมายเหตุถึงสมาชิก (ส่งแจ้งเตือนตอบกลับทาง LINE ด้วย)
+                {isEn ? 'Note to Member (Sent via LINE)' : 'หมายเหตุถึงสมาชิก (ส่งแจ้งเตือนตอบกลับทาง LINE ด้วย)'}
               </label>
               <textarea
                 id="modal-mem-note"
                 rows={3}
                 value={nextMemberNote}
                 onChange={(e) => setNextMemberNote(e.target.value)}
-                placeholder="เช่น ยืนยันข้อมูลบัตรประชาชนถูกต้องแล้ว"
+                placeholder={isEn ? 'e.g. National ID verified' : 'เช่น ยืนยันข้อมูลบัตรประชาชนถูกต้องแล้ว'}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
             </div>
@@ -1909,13 +2110,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 onClick={() => setEditingMember(null)}
                 className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 dark:border-slate-700 dark:text-slate-200"
               >
-                ยกเลิก
+                {isEn ? 'Cancel' : 'ยกเลิก'}
               </button>
               <button
                 type="submit"
                 className="rounded-lg bg-[#006837] px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
               >
-                บันทึกสถานะ & แจ้งเตือน LINE
+                {isEn ? 'Save Status & Notify LINE' : 'บันทึกสถานะ & แจ้งเตือน LINE'}
               </button>
             </div>
           </form>

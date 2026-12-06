@@ -1,3 +1,7 @@
+export type AppLanguage = 'th' | 'en';
+
+export type RequestCaseType = 'self' | 'minor_under_15' | 'deceased';
+
 export type RequestReasonId =
   | 'treatment'
   | 'claim'
@@ -28,9 +32,21 @@ export interface UploadedAttachment {
 export interface RequestReasonOption {
   id: RequestReasonId;
   label: string;
+  labelEn: string;
   feeBaht: number;
   businessDays: number;
   description: string;
+  descriptionEn: string;
+}
+
+export interface RequestCaseTypeOption {
+  id: RequestCaseType;
+  label: string;
+  labelEn: string;
+  description: string;
+  descriptionEn: string;
+  requiredDocsTh: string[];
+  requiredDocsEn: string[];
 }
 
 export interface RequestStatusHistoryEntry {
@@ -40,10 +56,28 @@ export interface RequestStatusHistoryEntry {
   updatedBy: string;
 }
 
+export interface RequestAttachmentsMap {
+  requestFormFile?: UploadedAttachment;
+  consentFormFile?: UploadedAttachment;
+  idCardCopyFile?: UploadedAttachment;
+  // Minor under 15
+  minorIdentityDocFile?: UploadedAttachment;
+  parentIdCardFile?: UploadedAttachment;
+  // Deceased patient
+  deathCertificateFile?: UploadedAttachment;
+  deceasedIdCardFile?: UploadedAttachment;
+  // Proxy authorization (4 files)
+  proxyIdCardFile?: UploadedAttachment;
+  proxyConsentAuthFile?: UploadedAttachment;
+  medicalRecordCopyFormFile?: UploadedAttachment;
+  requesterIdCardFile?: UploadedAttachment;
+}
+
 export interface MedicalRecordRequest {
   id: string;
   requestCode: string;
   memberId?: string;
+  caseType?: RequestCaseType;
   applicantName: string;
   nationalId: string;
   maskedNationalId: string;
@@ -62,15 +96,10 @@ export interface MedicalRecordRequest {
   proxyName?: string;
   proxyNationalId?: string;
   proxyRelationship?: string;
-  attachments: {
-    requestFormFile: UploadedAttachment;
-    consentFormFile: UploadedAttachment;
-    idCardCopyFile: UploadedAttachment;
-    proxyIdCardFile?: UploadedAttachment;
-    proxyConsentAuthFile?: UploadedAttachment;
-    medicalRecordCopyFormFile?: UploadedAttachment;
-    requesterIdCardFile?: UploadedAttachment;
-  };
+  attachments: RequestAttachmentsMap;
+  attachmentsDeletedAt?: string;
+  deletedAttachmentCount?: number;
+  deletedAttachmentNames?: string[];
   status: RequestStatus;
   trackingNumber?: string;
   adminNote?: string;
