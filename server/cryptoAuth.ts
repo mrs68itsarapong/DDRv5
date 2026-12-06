@@ -6,21 +6,26 @@ function resolveSessionSecret(): string {
   if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim().length >= 16) {
     return process.env.SESSION_SECRET.trim();
   }
-  const secretPath = process.env.VERCEL
-    ? path.resolve('/tmp', 'pch-medrecords-session.key')
-    : path.resolve(process.cwd(), 'data', '.session-secret');
-  try {
-    if (fs.existsSync(secretPath)) {
-      const existing = fs.readFileSync(secretPath, 'utf8').trim();
-      if (existing.length >= 32) return existing;
+  if (!process.env.VERCEL) {
+    const secretPath = path.resolve(process.cwd(), 'data', '.session-secret');
+    try {
+      if (fs.existsSync(secretPath)) {
+        const existing = fs.readFileSync(secretPath, 'utf8').trim();
+        if (existing.length >= 32) return existing;
+      }
+      fs.mkdirSync(path.dirname(secretPath), { recursive: true });
+      const generated = crypto.randomBytes(32).toString('hex');
+      fs.writeFileSync(secretPath, generated, { mode: 0o600 });
+      return generated;
+    } catch {
+      // Fall through to deterministic app secret
     }
-    fs.mkdirSync(path.dirname(secretPath), { recursive: true });
-    const generated = crypto.randomBytes(32).toString('hex');
-    fs.writeFileSync(secretPath, generated, { mode: 0o600 });
-    return generated;
-  } catch {
-    return crypto.randomBytes(32).toString('hex');
   }
+  const seed =
+    process.env.VERCEL_PROJECT_ID ||
+    process.env.GOOGLE_CLOUD_PROJECT ||
+    'gen-lang-client-0121154648:phichit-hospital-medrecords-session-key';
+  return crypto.createHash('sha256').update(seed).digest('hex');
 }
 
 const SESSION_SECRET = resolveSessionSecret();
@@ -36,30 +41,6 @@ export interface AuthSession {
   expiresAt: number;
 }
 
-export interface OtpChallenge {
-  challengeId: string;
-  userId: string;
-  roleType: 'member' | 'admin';
-  usernameOrEmail: string;
-  code: string;
-  deviceFingerprint: string;
-  deviceLabel: string;
-  isNewDevice: boolean;
-  expiresAt: number;
-}
-
-interface SignedOtpPayload {
-  nonce: string;
-  userId: string;
-  roleType: 'member' | 'admin';
-  usernameOrEmail: string;
-  codeHash: string;
-  deviceFingerprint: string;
-  deviceLabel: string;
-  isNewDevice: boolean;
-  expiresAt: number;
-}
-
 interface SignedSessionPayload {
   sid: string;
   userId: string;
@@ -72,7 +53,6 @@ interface SignedSessionPayload {
 }
 
 const revokedTokens = new Set<string>();
-const usedChallengeNonces = new Set<string>();
 
 function signHmac(data: string): string {
   return crypto.createHmac('sha256', SESSION_SECRET).update(data).digest('hex');
@@ -100,80 +80,6 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   const derivedBuf = crypto.scryptSync(password, salt, 64);
   if (keyBuf.length !== derivedBuf.length) return false;
   return crypto.timingSafeEqual(keyBuf, derivedBuf);
-}
-
-export function createOtpChallenge(params: {
-  userId: string;
-  roleType: 'member' | 'admin';
-  usernameOrEmail: string;
-  deviceFingerprint: string;
-  deviceLabel: string;
-  isNewDevice: boolean;
-}): OtpChallenge {
-  const nonce = crypto.randomUUID();
-  const code = String(crypto.randomInt(100000, 999999));
-  const expiresAt = Date.now() + 5 * 60 * 1000;
-  const codeHash = signHmac(`${nonce}:${code}`);
-
-  const payload: SignedOtpPayload = {
-    nonce,
-    userId: params.userId,
-    roleType: params.roleType,
-    usernameOrEmail: params.usernameOrEmail,
-    codeHash,
-    deviceFingerprint: params.deviceFingerprint,
-    deviceLabel: params.deviceLabel,
-    isNewDevice: params.isNewDevice,
-    expiresAt,
-  };
-
-  const b64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
-  const sig = signHmac(b64);
-  const challengeId = `${b64}.${sig}`;
-
-  return {
-    ...params,
-    challengeId,
-    code,
-    expiresAt,
-  };
-}
-
-export function verifyOtpChallenge(challengeId: string, code: string): OtpChallenge | null {
-  if (!challengeId || !challengeId.includes('.')) return null;
-  const [b64, sig] = challengeId.split('.');
-  if (!b64 || !sig || !verifyHmac(b64, sig)) return null;
-
-  let payload: SignedOtpPayload;
-  try {
-    payload = JSON.parse(Buffer.from(b64, 'base64url').toString('utf8')) as SignedOtpPayload;
-  } catch {
-    return null;
-  }
-
-  if (!payload.nonce || Date.now() > payload.expiresAt || usedChallengeNonces.has(payload.nonce)) {
-    return null;
-  }
-
-  const submittedHash = signHmac(`${payload.nonce}:${String(code || '').trim()}`);
-  const a = Buffer.from(payload.codeHash, 'utf8');
-  const b = Buffer.from(submittedHash, 'utf8');
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-    return null;
-  }
-
-  usedChallengeNonces.add(payload.nonce);
-  return {
-    challengeId,
-    userId: payload.userId,
-    roleType: payload.roleType,
-    usernameOrEmail: payload.usernameOrEmail,
-    code: String(code).trim(),
-    deviceFingerprint: payload.deviceFingerprint,
-    deviceLabel: payload.deviceLabel,
-    isNewDevice: payload.isNewDevice,
-    expiresAt: payload.expiresAt,
-  };
 }
 
 export function createSession(params: {

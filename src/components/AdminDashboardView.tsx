@@ -137,6 +137,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     lineOaId?: string;
     hasServiceAccount: boolean;
     appsScriptConfigured: boolean;
+    appsScriptUrl?: string;
     appsScriptTemplate: string;
     previewCounts: Record<string, number>;
     previewRows?: Record<string, (string | number | boolean)[][]>;
@@ -303,8 +304,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       if (shRes.ok) {
         const d = await shRes.json();
         setSheetsStatus(d);
+        if (d.spreadsheetId) setActiveSpreadsheetId(d.spreadsheetId);
         if (d.linkedOwnerEmail) setLinkedOwnerEmail(d.linkedOwnerEmail);
         if (d.lineOaId) setLineOaId(d.lineOaId);
+        if (typeof d.appsScriptUrl === 'string') setAppsScriptUrl(d.appsScriptUrl);
       }
       if (actRes.ok) {
         const d = (await actRes.json()) as { logs: SystemActivityLog[] };
@@ -344,8 +347,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     }
   }, [admins, selectedAdminId]);
 
-  const handleAdminLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const performAdminLogin = async (useQuickAccess: boolean, targetUsername = username) => {
     setAuthError(null);
     setAuthLoading(true);
     try {
@@ -354,8 +356,9 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          identifier: username,
-          password,
+          identifier: targetUsername,
+          password: useQuickAccess ? '' : password,
+          quickAccess: useQuickAccess,
           roleType: 'admin',
           deviceFingerprint: dev.fingerprint,
           deviceLabel: dev.label,
@@ -368,16 +371,24 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         error?: string;
       };
       if (!res.ok || !data.token || !data.user) {
-        setAuthError(data.error || 'รหัสผู้ดูแลระบบหรือรหัสผ่านไม่ถูกต้อง');
+        setAuthError(
+          data.error ||
+            (isEn ? 'Unable to sign in to admin console' : 'ไม่สามารถเข้าสู่ระบบผู้ดูแลระบบได้')
+        );
         return;
       }
       setPassword('');
       onAdminAuthenticated(data.token, data.user, data.alerts || []);
     } catch {
-      setAuthError('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+      setAuthError(isEn ? 'Cannot connect to server' : 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
     } finally {
       setAuthLoading(false);
     }
+  };
+
+  const handleAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await performAdminLogin(password.trim().length === 0);
   };
 
   const handleUpdateRequestStatus = async (e: React.FormEvent) => {
@@ -531,12 +542,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     e.preventDefault();
     if (!adminToken) return;
     setAdminActionMsg(null);
-    if (pwForm.newPassword.length < 6) {
-      setAdminActionMsg('รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร');
+    if (pwForm.newPassword.length < 4) {
+      setAdminActionMsg(isEn ? 'Password must be at least 4 characters' : 'รหัสผ่านใหม่ต้องมีอย่างน้อย 4 ตัวอักษร');
       return;
     }
     if (pwForm.newPassword !== pwForm.confirmPassword) {
-      setAdminActionMsg('รหัสผ่านใหม่และการยืนยันรหัสผ่านไม่ตรงกัน');
+      setAdminActionMsg(isEn ? 'Passwords do not match' : 'รหัสผ่านใหม่และการยืนยันรหัสผ่านไม่ตรงกัน');
       return;
     }
     const res = await fetch(`/api/admins/${selectedAdminId}/password`, {
@@ -546,7 +557,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         Authorization: `Bearer ${adminToken}`,
       },
       body: JSON.stringify({
-        currentPassword: pwForm.currentPassword,
         newPassword: pwForm.newPassword,
       }),
     });
@@ -598,6 +608,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       setCloudBusy(false);
     }
   };
+
+  const canDirectSyncGoogleSheets = Boolean(
+    googleAccessToken || sheetsStatus?.hasServiceAccount || sheetsStatus?.appsScriptConfigured
+  );
 
   const requestConfirmSyncSheets = () => {
     setSheetsConfirmAction({
@@ -789,8 +803,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     );
   });
 
-  const requiresOldPassword = currentAdmin?.id !== 'admin01' && selectedAdminId === currentAdmin?.id;
-
   if (!currentAdmin || !adminToken) {
     return (
       <div className="mx-auto max-w-md space-y-6">
@@ -801,17 +813,9 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               : 'เข้าสู่ระบบผู้ดูแลระบบ รพ.พิจิตร (6 บัญชี)'}
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            {isEn ? (
-              <>
-                Select an admin account (<span className="font-mono">admin01</span> –{' '}
-                <span className="font-mono">admin06</span>) and enter password for direct access (2FA disabled).
-              </>
-            ) : (
-              <>
-                เลือกผู้ดูแล (<span className="font-mono">admin01</span> –{' '}
-                <span className="font-mono">admin06</span>) และกรอกรหัสผ่านเพื่อเข้าใช้งานทันที (ยกเลิกระบบ 2FA แล้ว)
-              </>
-            )}
+            {isEn
+              ? 'Select an admin role (admin01–admin06) to sign in immediately without 2FA or device locks.'
+              : 'เลือกบัญชีผู้ดูแลระบบ (admin01 – admin06) แล้วกดเข้าสู่ระบบทันที ไม่ติดระบบยืนยันตัวตน 2 ชั้นหรือล็อกอุปกรณ์'}
           </p>
         </div>
 
@@ -856,33 +860,43 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             </select>
           </div>
 
-          <div>
-            <label htmlFor="admin-password" className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-              {isEn ? 'Admin Password' : 'รหัสผ่านผู้ดูแลระบบ'}
-            </label>
-            <input
-              id="admin-password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={isEn ? 'Enter admin password' : 'กรอกรหัสผ่านผู้ดูแล'}
-              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-            />
-          </div>
-
           <button
-            type="submit"
+            type="button"
             disabled={authLoading}
-            className="min-h-[44px] w-full rounded-lg bg-[#006837] py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
+            onClick={() => void performAdminLogin(true)}
+            className="min-h-[46px] w-full rounded-lg bg-[#006837] py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 dark:bg-emerald-600"
           >
             {authLoading
               ? isEn
                 ? 'Signing in...'
                 : 'กำลังเข้าสู่ระบบ...'
               : isEn
-                ? 'Sign In to Admin Console'
-                : 'เข้าสู่ระบบผู้ดูแลทันที'}
+                ? `Sign In Directly as ${username}`
+                : `เข้าสู่ระบบผู้ดูแลทันที (${username})`}
           </button>
+
+          <div className="border-t border-slate-100 pt-4 dark:border-slate-800">
+            <label htmlFor="admin-password" className="block text-xs font-medium text-slate-600 dark:text-slate-300">
+              {isEn ? 'Or enter custom admin password (optional)' : 'หรือกรอกรหัสผ่านที่ตั้งไว้ (ไม่บังคับ)'}
+            </label>
+            <div className="mt-1.5 flex gap-2">
+              <input
+                id="admin-password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={isEn ? 'Optional password' : 'รหัสผ่าน (ถ้าตั้งไว้)'}
+                className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="rounded-lg border border-[#006837] bg-white px-3.5 py-2 text-xs font-semibold text-[#006837] hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-500 dark:bg-slate-900 dark:text-emerald-300 whitespace-nowrap shrink-0"
+              >
+                {isEn ? 'Sign In' : 'เข้าด้วยรหัส'}
+              </button>
+            </div>
+          </div>
         </form>
       </div>
     );
@@ -910,6 +924,23 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={cloudBusy}
+            onClick={requestConfirmSyncSheets}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#006837] px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-800 disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500 whitespace-nowrap shrink-0"
+          >
+            <Cloud className="h-4 w-4" aria-hidden="true" />
+            <span>
+              {cloudBusy
+                ? isEn
+                  ? 'Syncing Google Sheets...'
+                  : 'กำลังซิงค์ Google Sheets...'
+                : isEn
+                  ? 'Sync Google Sheets'
+                  : 'ซิงค์ Google Sheets'}
+            </span>
+          </button>
           {dailySummary && (
             <>
               <button
@@ -940,6 +971,24 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           </button>
         </div>
       </div>
+
+      {cloudFeedback && activeTab !== 'cloud' && (
+        <div
+          role="status"
+          className="no-print flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100"
+        >
+          <span>{cloudFeedback}</span>
+          <a
+            href={`https://docs.google.com/spreadsheets/d/${activeSpreadsheetId}/edit`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#006837] hover:underline dark:text-emerald-300"
+          >
+            <span>{isEn ? 'Open Google Sheet' : 'เปิดไฟล์ Google Sheet'}</span>
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+        </div>
+      )}
 
       {/* Admin Sub-Navigation Tabs */}
       <div className="no-print flex flex-wrap gap-1.5 rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-1 dark:border-slate-800 dark:bg-slate-900">
@@ -1333,7 +1382,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             <div className="space-y-2 pt-2">
               {admins.map((adm) => {
                 const isSelected = selectedAdminId === adm.id;
-                const canEdit = currentAdmin.id === adm.id || currentAdmin.id === 'admin01';
                 return (
                   <button
                     key={adm.id}
@@ -1359,8 +1407,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         {adm.roleTitle}
                       </p>
                     </div>
-                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0">
-                      {canEdit ? 'ตั้งรหัส/แก้ไขได้' : 'ดูอย่างเดียว'}
+                    <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400 shrink-0">
+                      ตั้งรหัส/แก้ไขได้
                     </span>
                   </button>
                 );
@@ -1384,29 +1432,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 <span>สร้าง / ตั้งรหัสผ่านให้ผู้ดูแลระบบ — <span className="font-mono">{selectedAdminId}</span></span>
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {currentAdmin.id === 'admin01'
-                  ? 'สิทธิ์หัวหน้าผู้ดูแล (admin01): สามารถสร้างหรือรีเซ็ตรหัสผ่านใหม่ให้บัญชีใดก็ได้ใน 6 คนโดยไม่ต้องใช้รหัสผ่านเดิม'
-                  : 'กรอกรหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร) เพื่ออัปเดตรหัสผ่านของบัญชี'}
+                กำหนดรหัสผ่านใหม่ (4 ตัวอักษรขึ้นไป) ให้บัญชีผู้ดูแลระบบทั้ง 6 คนได้ทันทีโดยไม่ต้องกรอกรหัสผ่านเดิม
               </p>
 
-              <div className={`grid grid-cols-1 gap-4 ${requiresOldPassword ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
-                {requiresOldPassword && (
-                  <div>
-                    <label htmlFor="adm-cur-pw" className="block text-xs font-medium text-slate-700 dark:text-slate-200">
-                      รหัสผ่านปัจจุบัน
-                    </label>
-                    <input
-                      id="adm-cur-pw"
-                      type="password"
-                      value={pwForm.currentPassword}
-                      onChange={(e) => setPwForm((p) => ({ ...p, currentPassword: e.target.value }))}
-                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                    />
-                  </div>
-                )}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="adm-new-pw" className="block text-xs font-medium text-slate-700 dark:text-slate-200">
-                    รหัสผ่านใหม่ (6+ ตัวอักษร)
+                    รหัสผ่านใหม่ (4+ ตัวอักษร)
                   </label>
                   <input
                     id="adm-new-pw"
@@ -1943,25 +1975,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 ))
               )}
             </div>
-
-            {alertsLog.length > 0 && (
-              <div className="max-h-40 space-y-2 overflow-y-auto border-t border-slate-100 pt-3 dark:border-slate-800">
-                <p className="text-xs font-bold text-amber-800 dark:text-amber-300">
-                  แจ้งเตือนความปลอดภัยล่าสุด ({alertsLog.length})
-                </p>
-                {alertsLog.slice(0, 5).map((alt) => (
-                  <div
-                    key={alt.id}
-                    className="rounded-lg border border-amber-200 bg-amber-50/70 p-2.5 text-xs dark:border-amber-800 dark:bg-amber-950/30"
-                  >
-                    <p className="font-semibold text-amber-950 dark:text-amber-100">{alt.message}</p>
-                    <p className="mt-0.5 font-mono text-[11px] tabular-nums text-amber-800 dark:text-amber-300">
-                      {alt.usernameOrEmail} · {new Date(alt.timestamp).toLocaleString('th-TH')}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       )}
@@ -2210,6 +2223,53 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               {sheetsConfirmAction.description}
             </p>
 
+            {sheetsConfirmAction.type === 'sync' && (
+              <div className="space-y-3">
+                <div>
+                  <label
+                    htmlFor="modal-sync-sheet-id"
+                    className="block text-xs font-medium text-slate-700 dark:text-slate-200"
+                  >
+                    Google Spreadsheet ID เป้าหมาย
+                  </label>
+                  <input
+                    id="modal-sync-sheet-id"
+                    type="text"
+                    value={sheetsConfirmAction.spreadsheetId}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setActiveSpreadsheetId(val);
+                      setSheetsConfirmAction((prev) =>
+                        prev ? { ...prev, spreadsheetId: val } : null
+                      );
+                    }}
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  />
+                </div>
+
+                {!canDirectSyncGoogleSheets && (
+                  <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs dark:border-amber-800 dark:bg-amber-950/30">
+                    <p className="font-semibold text-amber-950 dark:text-amber-200">
+                      {isEn
+                        ? 'Connect your Google account to write directly to Google Sheets'
+                        : 'เชื่อมต่อบัญชี Google เพื่อเขียนข้อมูลลง Google Sheets โดยตรง'}
+                    </p>
+                    <GoogleSignInButton
+                      onClick={onGoogleSignIn}
+                      disabled={googleAuthLoading}
+                      label={googleAuthLoading ? 'กำลังเชื่อมต่อ Google...' : 'Sign in with Google'}
+                    />
+                  </div>
+                )}
+
+                {googleAccessToken && googleUser && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">
+                    เชื่อมต่อ Google แล้ว: <span className="font-semibold">{googleUser.email}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
             {sheetsConfirmAction.type === 'create' && (
               <div>
                 <label
@@ -2246,21 +2306,35 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </ul>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setSheetsConfirmAction(null)}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                ยกเลิก
-              </button>
-              <button
-                type="button"
-                onClick={() => void executeConfirmedSheetsAction()}
-                className="rounded-lg bg-[#006837] px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
-              >
-                ยืนยันดำเนินการ
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+              {sheetsConfirmAction.type === 'sync' ? (
+                <button
+                  type="button"
+                  onClick={() => void handleExportGoogleSheetsWorkbook()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>ดาวน์โหลด .xlsx</span>
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSheetsConfirmAction(null)}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  ยกเลิก
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void executeConfirmedSheetsAction()}
+                  className="rounded-lg bg-[#006837] px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600"
+                >
+                  {sheetsConfirmAction.type === 'sync' ? 'ยืนยันซิงค์ Google Sheets' : 'ยืนยันสร้างไฟล์'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

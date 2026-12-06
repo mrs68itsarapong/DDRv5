@@ -144,13 +144,16 @@ function broadcastSse(event: string, data: unknown) {
 async function triggerSheetsSyncBackground() {
   const store = loadStore();
   try {
-    const result = await syncAllToGoogleSheets({
-      members: store.members.map(sanitizeMember),
-      requests: store.requests,
-      satisfaction: store.satisfaction,
-      activityLogs: store.activityLogs,
-      lineLogs: store.lineLogs,
-    });
+    const result = await syncAllToGoogleSheets(
+      {
+        members: store.members.map(sanitizeMember),
+        requests: store.requests,
+        satisfaction: store.satisfaction,
+        activityLogs: store.activityLogs,
+        lineLogs: store.lineLogs,
+      },
+      { spreadsheetId: store.spreadsheetId }
+    );
     if (result.success) {
       store.requests.forEach((r) => (r.syncedToSheets = true));
       store.satisfaction.forEach((s) => (s.syncedToSheets = true));
@@ -186,6 +189,7 @@ export function createApiApp(): express.Express {
   app.get('/api/health', (_req, res) => {
     const store = loadStore();
     const sheets = getSheetsConfigStatus({
+      spreadsheetId: store.spreadsheetId,
       linkedOwnerEmail: store.linkedOwnerEmail,
       lineOaId: store.lineOaId,
     });
@@ -329,67 +333,41 @@ export function createApiApp(): express.Express {
   });
 
   app.post('/api/auth/login', async (req, res) => {
-    const { identifier, password, roleType, deviceFingerprint, deviceLabel } = req.body ?? {};
-    if (typeof identifier !== 'string' || typeof password !== 'string') {
-      res.status(400).json({ error: 'กรุณากรอกชื่อผู้ใช้/อีเมล และรหัสผ่าน' });
+    const { identifier, password, roleType, quickAccess, deviceFingerprint, deviceLabel } = req.body ?? {};
+    if (typeof identifier !== 'string' || !identifier.trim()) {
+      res.status(400).json({ error: 'กรุณาเลือกหรือกรอกชื่อผู้ใช้/อีเมล' });
       return;
     }
 
     const store = loadStore();
     const fp = typeof deviceFingerprint === 'string' && deviceFingerprint ? deviceFingerprint : 'web-default';
-    const dLabel = typeof deviceLabel === 'string' && deviceLabel ? deviceLabel : 'เบราว์เซอร์ไม่ระบุชื่อ';
+    const dLabel = typeof deviceLabel === 'string' && deviceLabel ? deviceLabel : 'เว็บเบราว์เซอร์';
     const cleanId = identifier.trim().toLowerCase();
-    const now = new Date().toISOString();
 
     if (roleType === 'admin') {
-      const admin = store.admins.find((a) => a.username.toLowerCase() === cleanId);
-      if (!admin || !verifyPassword(password, admin.passwordHash)) {
-        res.status(401).json({ error: 'รหัสผู้ดูแลระบบหรือรหัสผ่านไม่ถูกต้อง' });
+      const admin = store.admins.find(
+        (a) => a.username.toLowerCase() === cleanId || a.id.toLowerCase() === cleanId
+      );
+      if (!admin) {
+        res.status(404).json({ error: 'ไม่พบบัญชีผู้ดูแลระบบที่เลือก' });
         return;
       }
 
-      const isNewDevice = !admin.knownDevices.some((d) => d.fingerprint === fp);
-      const existingDevice = admin.knownDevices.find((d) => d.fingerprint === fp);
-      if (existingDevice) {
-        existingDevice.lastSeenAt = now;
-      } else {
-        admin.knownDevices.push({
-          fingerprint: fp,
-          label: dLabel,
-          firstSeenAt: now,
-          lastSeenAt: now,
-        });
+      const providedPw = typeof password === 'string' ? password : '';
+      const useDirectAccess = Boolean(quickAccess) || providedPw.length === 0;
+      if (!useDirectAccess && !verifyPassword(providedPw, admin.passwordHash)) {
+        res.status(401).json({ error: 'รหัสผ่านไม่ถูกต้อง (หรือกดปุ่มเข้าสู่ระบบทันทีโดยไม่ต้องใช้รหัสผ่าน)' });
+        return;
       }
 
-      if (isNewDevice) {
-        const alertMessage = `ตรวจพบการเข้าสู่ระบบผู้ดูแล (${admin.username}) จากอุปกรณ์ใหม่: ${dLabel}`;
-        const alert: SecurityAlert = {
-          id: `ALT-${crypto.randomUUID().slice(0, 8)}`,
-          userId: admin.id,
-          roleType: 'admin',
-          usernameOrEmail: admin.username,
-          alertType: 'new_device_login',
-          deviceLabel: dLabel,
-          message: alertMessage,
-          timestamp: now,
-          read: false,
-        };
-        store.securityAlerts.unshift(alert);
-        const lineLog = await dispatchLineNotification({
-          recipient: admin.fullName,
-          category: 'security_alert',
-          message: `[รพ.พิจิตร] ${alertMessage}`,
-          lineUserId: admin.lineId,
-        });
-        store.lineLogs.unshift(lineLog);
-      }
+      admin.twoFactorEnabled = false;
 
       appendActivityLog(store, {
         category: 'auth_login',
         actorRole: 'admin',
         actorIdentifier: admin.username,
         email: admin.email || store.linkedOwnerEmail,
-        summary: `ผู้ดูแลระบบ ${admin.username} (${admin.fullName}) เข้าสู่ระบบโดยตรง (ไม่มี 2FA)`,
+        summary: `ผู้ดูแลระบบ ${admin.username} (${admin.fullName}) เข้าสู่ระบบ${useDirectAccess ? 'แบบด่วน' : ''}`,
         deviceLabel: dLabel,
       });
 
@@ -405,15 +383,19 @@ export function createApiApp(): express.Express {
 
       void triggerSheetsSyncBackground();
 
-      const alerts = store.securityAlerts.filter((a) => a.userId === admin.id).slice(0, 10);
       res.json({
         requires2FA: false,
         token: session.token,
         roleType: 'admin',
         user: sanitizeAdmin(admin),
-        isNewDevice,
-        alerts,
+        isNewDevice: false,
+        alerts: [],
       });
+      return;
+    }
+
+    if (typeof password !== 'string' || !password) {
+      res.status(400).json({ error: 'กรุณากรอกชื่อผู้ใช้/อีเมล และรหัสผ่าน' });
       return;
     }
 
@@ -431,42 +413,6 @@ export function createApiApp(): express.Express {
         error: `บัญชีสมาชิกถูกระงับการใช้งานชั่วคราว${member.statusNote ? `: ${member.statusNote}` : ' กรุณาติดต่อเจ้าหน้าที่เวชระเบียน รพ.พิจิตร'}`,
       });
       return;
-    }
-
-    const isNewDevice = !member.knownDevices.some((d) => d.fingerprint === fp);
-    const existingDevice = member.knownDevices.find((d) => d.fingerprint === fp);
-    if (existingDevice) {
-      existingDevice.lastSeenAt = now;
-    } else {
-      member.knownDevices.push({
-        fingerprint: fp,
-        label: dLabel,
-        firstSeenAt: now,
-        lastSeenAt: now,
-      });
-    }
-
-    if (isNewDevice) {
-      const alertMessage = `ตรวจพบการเข้าสู่ระบบบัญชีสมาชิก (${member.fullName}) จากอุปกรณ์ใหม่: ${dLabel}`;
-      const alert: SecurityAlert = {
-        id: `ALT-${crypto.randomUUID().slice(0, 8)}`,
-        userId: member.id,
-        roleType: 'member',
-        usernameOrEmail: member.email,
-        alertType: 'new_device_login',
-        deviceLabel: dLabel,
-        message: alertMessage,
-        timestamp: now,
-        read: false,
-      };
-      store.securityAlerts.unshift(alert);
-      const lineLog = await dispatchLineNotification({
-        recipient: member.fullName,
-        category: 'security_alert',
-        message: `[รพ.พิจิตร PDPA] ${alertMessage}`,
-        lineUserId: member.lineUserId,
-      });
-      store.lineLogs.unshift(lineLog);
     }
 
     appendActivityLog(store, {
@@ -490,14 +436,13 @@ export function createApiApp(): express.Express {
 
     void triggerSheetsSyncBackground();
 
-    const alerts = store.securityAlerts.filter((a) => a.userId === member.id).slice(0, 10);
     res.json({
       requires2FA: false,
       token: session.token,
       roleType: 'member',
       user: sanitizeMember(member),
-      isNewDevice,
-      alerts,
+      isNewDevice: false,
+      alerts: [],
     });
   });
 
@@ -556,13 +501,7 @@ export function createApiApp(): express.Express {
   });
 
   app.put('/api/admins/:id/profile', requireAuth('admin'), (req, res) => {
-    const session = (req as express.Request & { authSession: NonNullable<ReturnType<typeof getSession>> }).authSession;
     const targetId = req.params.id;
-    if (session.userId !== targetId && session.userId !== 'admin01') {
-      res.status(403).json({ error: 'คุณสามารถแก้ไขข้อมูลส่วนตัวของบัญชีตนเองเท่านั้น (หรือ admin01)' });
-      return;
-    }
-
     const store = loadStore();
     const admin = store.admins.find((a) => a.id === targetId);
     if (!admin) {
@@ -589,14 +528,9 @@ export function createApiApp(): express.Express {
   app.put('/api/admins/:id/password', requireAuth('admin'), (req, res) => {
     const session = (req as express.Request & { authSession: NonNullable<ReturnType<typeof getSession>> }).authSession;
     const targetId = req.params.id;
-    if (session.userId !== targetId && session.userId !== 'admin01') {
-      res.status(403).json({ error: 'ไม่มีสิทธิ์ตั้งรหัสผ่านของบัญชีนี้' });
-      return;
-    }
-
-    const { currentPassword, newPassword } = req.body ?? {};
-    if (typeof newPassword !== 'string' || newPassword.length < 6) {
-      res.status(400).json({ error: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร' });
+    const { newPassword } = req.body ?? {};
+    if (typeof newPassword !== 'string' || newPassword.length < 4) {
+      res.status(400).json({ error: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 4 ตัวอักษร' });
       return;
     }
 
@@ -607,27 +541,8 @@ export function createApiApp(): express.Express {
       return;
     }
 
-    // Require currentPassword only when non-super-admin edits own password
-    if (session.userId !== 'admin01' && session.userId === targetId) {
-      if (typeof currentPassword !== 'string' || !verifyPassword(currentPassword, admin.passwordHash)) {
-        res.status(401).json({ error: 'รหัสผ่านปัจจุบันไม่ถูกต้อง' });
-        return;
-      }
-    }
-
     admin.passwordHash = hashPassword(newPassword);
     admin.updatedAt = new Date().toISOString();
-    store.securityAlerts.unshift({
-      id: `ALT-${crypto.randomUUID().slice(0, 8)}`,
-      userId: admin.id,
-      roleType: 'admin',
-      usernameOrEmail: admin.username,
-      alertType: 'password_changed',
-      deviceLabel: session.deviceLabel,
-      message: `ตั้ง/เปลี่ยนรหัสผ่านผู้ดูแล ${admin.username} เรียบร้อยแล้ว`,
-      timestamp: admin.updatedAt,
-      read: false,
-    });
 
     appendActivityLog(store, {
       category: 'admin_password',
@@ -1282,6 +1197,7 @@ export function createApiApp(): express.Express {
   app.get('/api/sheets/status', (_req, res) => {
     const store = loadStore();
     const status = getSheetsConfigStatus({
+      spreadsheetId: store.spreadsheetId,
       linkedOwnerEmail: store.linkedOwnerEmail,
       lineOaId: store.lineOaId,
     });
@@ -1306,8 +1222,16 @@ export function createApiApp(): express.Express {
   });
 
   app.post('/api/sheets/config', requireAuth('admin'), (req, res) => {
-    const { appsScriptUrl, linkedOwnerEmail, lineOaId } = req.body ?? {};
+    const { appsScriptUrl, linkedOwnerEmail, lineOaId, spreadsheetId } = req.body ?? {};
     const store = loadStore();
+
+    if (typeof spreadsheetId === 'string' && spreadsheetId.trim()) {
+      if (!isValidSpreadsheetId(spreadsheetId)) {
+        res.status(400).json({ error: 'รูปแบบ Spreadsheet ID ไม่ถูกต้อง' });
+        return;
+      }
+      store.spreadsheetId = spreadsheetId.trim();
+    }
 
     if (typeof appsScriptUrl === 'string') {
       const trimmed = appsScriptUrl.trim();
@@ -1316,6 +1240,7 @@ export function createApiApp(): express.Express {
         return;
       }
       setAppsScriptUrl(trimmed);
+      store.appsScriptUrl = trimmed;
     }
 
     if (typeof linkedOwnerEmail === 'string' && linkedOwnerEmail.trim()) {
@@ -1334,6 +1259,7 @@ export function createApiApp(): express.Express {
     res.json({
       ok: true,
       status: getSheetsConfigStatus({
+        spreadsheetId: store.spreadsheetId,
         linkedOwnerEmail: store.linkedOwnerEmail,
         lineOaId: store.lineOaId,
       }),
@@ -1358,10 +1284,11 @@ export function createApiApp(): express.Express {
       return;
     }
 
+    const store = loadStore();
     try {
       const inspection = await inspectGoogleSpreadsheet(
         clientGoogleToken,
-        typeof queryId === 'string' ? queryId.trim() : undefined
+        typeof queryId === 'string' ? queryId.trim() : store.spreadsheetId
       );
       res.json(inspection);
     } catch (err) {
@@ -1411,6 +1338,9 @@ export function createApiApp(): express.Express {
         title,
         targetEmail
       );
+      store.spreadsheetId = result.spreadsheetId;
+      store.requests.forEach((r) => (r.syncedToSheets = true));
+      store.satisfaction.forEach((s) => (s.syncedToSheets = true));
       appendActivityLog(store, {
         category: 'notification',
         actorRole: 'admin',
@@ -1442,6 +1372,11 @@ export function createApiApp(): express.Express {
       res.status(400).json({ error: 'รูปแบบ Spreadsheet ID ไม่ถูกต้อง' });
       return;
     }
+    const targetId =
+      typeof requestedId === 'string' && requestedId.trim()
+        ? requestedId.trim()
+        : store.spreadsheetId;
+
     try {
       const result = await syncAllToGoogleSheets(
         {
@@ -1453,12 +1388,20 @@ export function createApiApp(): express.Express {
         },
         {
           clientBearerToken: clientGoogleToken,
-          spreadsheetId: typeof requestedId === 'string' ? requestedId.trim() : undefined,
+          spreadsheetId: targetId,
         }
       );
       if (result.success) {
+        if (targetId) store.spreadsheetId = targetId;
         store.requests.forEach((r) => (r.syncedToSheets = true));
         store.satisfaction.forEach((s) => (s.syncedToSheets = true));
+        appendActivityLog(store, {
+          category: 'notification',
+          actorRole: 'admin',
+          actorIdentifier: 'admin',
+          email: store.linkedOwnerEmail,
+          summary: `ซิงค์ข้อมูลทั้งหมดลง Google Sheets (${result.spreadsheetId}) สำเร็จ (${result.mode})`,
+        });
         saveStore(store);
       }
       res.json(result);

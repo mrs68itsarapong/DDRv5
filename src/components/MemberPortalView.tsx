@@ -1,11 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
-  AlertTriangle,
   CheckCircle2,
   LogOut,
   MessageCircle,
   ShieldCheck,
-  Smartphone,
   UserPlus,
 } from 'lucide-react';
 import {
@@ -200,27 +198,6 @@ export const MemberPortalView: React.FC<MemberPortalViewProps> = ({
           </button>
         </div>
 
-        {/* New Device Security Alerts */}
-        {securityAlerts.length > 0 && (
-          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 dark:border-amber-700 dark:bg-amber-950/30">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-amber-900 dark:text-amber-200">
-              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{isEn ? 'Sign-In Security Log' : 'บันทึกความปลอดภัยการเข้าสู่ระบบ'}</span>
-            </h2>
-            <ul className="mt-2 space-y-1.5 text-xs text-amber-900 dark:text-amber-100">
-              {securityAlerts.slice(0, 4).map((a) => (
-                <li key={a.id} className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono tabular-nums">
-                    {new Date(a.timestamp).toLocaleString(isEn ? 'en-US' : 'th-TH')}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>{a.message}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 lg:col-span-5">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
@@ -279,27 +256,6 @@ export const MemberPortalView: React.FC<MemberPortalViewProps> = ({
                 </div>
               )}
             </dl>
-
-            <div className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-800">
-              <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>
-                  {isEn
-                    ? `Recent Devices (${currentMember.knownDevices.length})`
-                    : `อุปกรณ์ที่เข้าสู่ระบบล่าสุด (${currentMember.knownDevices.length})`}
-                </span>
-              </h3>
-              <ul className="mt-2 space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
-                {currentMember.knownDevices.map((d) => (
-                  <li key={d.fingerprint} className="flex justify-between gap-2">
-                    <span className="truncate">{d.label}</span>
-                    <span className="font-mono tabular-nums shrink-0">
-                      {new Date(d.lastSeenAt).toLocaleDateString(isEn ? 'en-US' : 'th-TH')}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
           </div>
 
           <div className="space-y-6 lg:col-span-7">

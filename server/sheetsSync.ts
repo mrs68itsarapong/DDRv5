@@ -60,7 +60,8 @@ export function getSheetsConfigStatus(params?: {
   const spreadsheetId =
     params?.spreadsheetId || process.env.GOOGLE_SHEETS_SPREADSHEET_ID || TARGET_SPREADSHEET_ID;
   const hasServiceAccount = Boolean(process.env.GOOGLE_SERVICE_ACCOUNT_JSON);
-  const hasAppsScript = Boolean(dynamicAppsScriptUrl || process.env.GOOGLE_APPS_SCRIPT_URL);
+  const activeAppsScriptUrl = dynamicAppsScriptUrl || process.env.GOOGLE_APPS_SCRIPT_URL || '';
+  const hasAppsScript = Boolean(activeAppsScriptUrl);
   return {
     spreadsheetId,
     spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit`,
@@ -69,6 +70,7 @@ export function getSheetsConfigStatus(params?: {
     hasServiceAccount,
     hasAppsScript,
     appsScriptConfigured: hasAppsScript,
+    appsScriptUrl: activeAppsScriptUrl,
     tabs: [...REQUIRED_TABS],
   };
 }
@@ -124,6 +126,11 @@ async function ensureTabsAndWriteGoogleApi(
   });
   if (!metaRes.ok) {
     const errText = await metaRes.text();
+    if (metaRes.status === 403 || metaRes.status === 404) {
+      throw new Error(
+        `บัญชี Google ที่ลงชื่อเข้าใช้ยังไม่มีสิทธิ์แก้ไขไฟล์สเปรดชีต ID ${spreadsheetId} (HTTP ${metaRes.status}) — กรุณาแชร์สิทธิ์แก้ไขให้บัญชี Google นี้ หรือกดปุ่ม "สร้างไฟล์ Google Sheet ใหม่" เพื่อซิงค์ลงบัญชีของคุณทันที`
+      );
+    }
     throw new Error(`Google Sheets API error (${metaRes.status}): ${errText.slice(0, 200)}`);
   }
   const meta = (await metaRes.json()) as {
@@ -389,6 +396,11 @@ export async function inspectGoogleSpreadsheet(
   );
   if (!res.ok) {
     const errText = await res.text();
+    if (res.status === 403 || res.status === 404) {
+      throw new Error(
+        `ยังไม่มีสิทธิ์เข้าถึงสเปรดชีต ID ${spreadsheetId} (HTTP ${res.status}) กรุณาตรวจสอบว่าแชร์สิทธิ์ให้บัญชี Google นี้แล้ว หรือกด "สร้างไฟล์ Google Sheet ใหม่"`
+      );
+    }
     throw new Error(`ไม่สามารถอ่านข้อมูลสเปรดชีต (${res.status}): ${errText.slice(0, 200)}`);
   }
   const meta = (await res.json()) as {

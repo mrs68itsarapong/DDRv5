@@ -58,13 +58,26 @@ export default function App() {
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [lineOaId, setLineOaId] = useState<string>(PHICHIT_HOSPITAL_INFO.defaultLineOaId);
 
-  // Auth tokens kept strictly in React memory (never localStorage/sessionStorage)
+  // App session tokens (Google OAuth token remains strictly in React memory)
   const [memberToken, setMemberToken] = useState<string | null>(null);
   const [currentMember, setCurrentMember] = useState<MemberProfile | null>(null);
   const [memberAlerts, setMemberAlerts] = useState<SecurityAlert[]>([]);
 
-  const [adminToken, setAdminToken] = useState<string | null>(null);
-  const [currentAdmin, setCurrentAdmin] = useState<AdminProfile | null>(null);
+  const [adminToken, setAdminToken] = useState<string | null>(() => {
+    try {
+      return sessionStorage.getItem('pch_admin_token');
+    } catch {
+      return null;
+    }
+  });
+  const [currentAdmin, setCurrentAdmin] = useState<AdminProfile | null>(() => {
+    try {
+      const raw = sessionStorage.getItem('pch_admin_profile');
+      return raw ? (JSON.parse(raw) as AdminProfile) : null;
+    } catch {
+      return null;
+    }
+  });
   const [adminAlerts, setAdminAlerts] = useState<SecurityAlert[]>([]);
 
   // Google Workspace OAuth token kept strictly in React memory
@@ -87,6 +100,34 @@ export default function App() {
   useEffect(() => {
     loadPublicConfig();
   }, [loadPublicConfig]);
+
+  useEffect(() => {
+    if (!adminToken) return;
+    fetch('/api/auth/me', {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { roleType?: string; user?: AdminProfile } | null) => {
+        if (d?.roleType === 'admin' && d.user) {
+          setCurrentAdmin(d.user);
+          try {
+            sessionStorage.setItem('pch_admin_profile', JSON.stringify(d.user));
+          } catch {
+            // ignore
+          }
+        } else {
+          setAdminToken(null);
+          setCurrentAdmin(null);
+          try {
+            sessionStorage.removeItem('pch_admin_token');
+            sessionStorage.removeItem('pch_admin_profile');
+          } catch {
+            // ignore
+          }
+        }
+      })
+      .catch(() => {});
+  }, [adminToken]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -180,6 +221,12 @@ export default function App() {
     setAdminToken(null);
     setCurrentAdmin(null);
     setAdminAlerts([]);
+    try {
+      sessionStorage.removeItem('pch_admin_token');
+      sessionStorage.removeItem('pch_admin_profile');
+    } catch {
+      // ignore
+    }
   };
 
   const handleGoogleSignIn = async () => {
@@ -321,9 +368,22 @@ export default function App() {
               setAdminToken(token);
               setCurrentAdmin(admin);
               setAdminAlerts(alerts);
+              try {
+                sessionStorage.setItem('pch_admin_token', token);
+                sessionStorage.setItem('pch_admin_profile', JSON.stringify(admin));
+              } catch {
+                // ignore
+              }
             }}
             onAdminLogout={() => void handleAdminLogout()}
-            onAdminProfileUpdated={(updated) => setCurrentAdmin(updated)}
+            onAdminProfileUpdated={(updated) => {
+              setCurrentAdmin(updated);
+              try {
+                sessionStorage.setItem('pch_admin_profile', JSON.stringify(updated));
+              } catch {
+                // ignore
+              }
+            }}
             onConfigUpdated={loadPublicConfig}
           />
         )}

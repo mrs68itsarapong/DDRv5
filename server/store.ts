@@ -2,10 +2,12 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { hashPassword } from './cryptoAuth';
+import { setAppsScriptUrl } from './sheetsSync';
 import {
   calculateRequestFeeAndEta,
   maskNationalId,
   PHICHIT_HOSPITAL_INFO,
+  TARGET_SPREADSHEET_ID,
 } from '../src/shared/medicalRules';
 import type {
   AdminProfile,
@@ -37,6 +39,8 @@ export interface AppStoreState {
   activityLogs: SystemActivityLog[];
   linkedOwnerEmail: string;
   lineOaId: string;
+  spreadsheetId?: string;
+  appsScriptUrl?: string;
 }
 
 const DATA_DIR = process.env.VERCEL
@@ -375,6 +379,8 @@ function createInitialState(): AppStoreState {
     activityLogs,
     linkedOwnerEmail: PHICHIT_HOSPITAL_INFO.defaultLinkedEmail,
     lineOaId: PHICHIT_HOSPITAL_INFO.defaultLineOaId,
+    spreadsheetId: TARGET_SPREADSHEET_ID,
+    appsScriptUrl: '',
   };
 }
 
@@ -442,6 +448,12 @@ export function loadStore(): AppStoreState {
       }
       if (!parsed.lineOaId) {
         parsed.lineOaId = PHICHIT_HOSPITAL_INFO.defaultLineOaId;
+      }
+      if (!parsed.spreadsheetId) {
+        parsed.spreadsheetId = TARGET_SPREADSHEET_ID;
+      }
+      if (parsed.appsScriptUrl) {
+        setAppsScriptUrl(parsed.appsScriptUrl);
       }
       cachedState = parsed;
       return cachedState;
