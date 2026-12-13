@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import dotenv from 'dotenv';
 import express from 'express';
 import {
@@ -53,6 +55,26 @@ import type {
 } from '../src/shared/types';
 
 dotenv.config();
+
+interface FirebaseAppletConfigFile {
+  projectId?: string;
+  appId?: string;
+  authDomain?: string;
+  firestoreDatabaseId?: string;
+  storageBucket?: string;
+}
+
+function readFirebaseAppletConfig(): FirebaseAppletConfigFile {
+  try {
+    const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(cfgPath)) {
+      return JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as FirebaseAppletConfigFile;
+    }
+  } catch {
+    // ignore invalid/missing config
+  }
+  return {};
+}
 
 const ALLOWED_MIME_TYPES = new Set([
   'application/pdf',
@@ -188,6 +210,7 @@ export function createApiApp(): express.Express {
 
   app.get('/api/health', (_req, res) => {
     const store = loadStore();
+    const fbCfg = readFirebaseAppletConfig();
     const sheets = getSheetsConfigStatus({
       spreadsheetId: store.spreadsheetId,
       linkedOwnerEmail: store.linkedOwnerEmail,
@@ -200,6 +223,10 @@ export function createApiApp(): express.Express {
       spreadsheetId: sheets.spreadsheetId,
       linkedOwnerEmail: store.linkedOwnerEmail,
       lineOaId: store.lineOaId,
+      firebaseConnected: Boolean(fbCfg.projectId && fbCfg.firestoreDatabaseId),
+      firebaseProjectId: fbCfg.projectId || null,
+      firestoreDatabaseId: fbCfg.firestoreDatabaseId || null,
+      lastFirebaseSyncAt: store.lastFirebaseSyncAt || null,
     });
   });
 
@@ -1452,6 +1479,219 @@ export function createApiApp(): express.Express {
   app.get('/api/admin/security-alerts', requireAuth('admin'), (_req, res) => {
     const store = loadStore();
     res.json({ alerts: store.securityAlerts.slice(0, 50) });
+  });
+
+  // --- FIREBASE FIRESTORE SERVER SYNC BRIDGE ---
+  app.get('/api/firebase/status', (_req, res) => {
+    const store = loadStore();
+    const fbCfg = readFirebaseAppletConfig();
+    res.json({
+      connected: Boolean(fbCfg.projectId && fbCfg.firestoreDatabaseId),
+      projectId: fbCfg.projectId || null,
+      firestoreDatabaseId: fbCfg.firestoreDatabaseId || null,
+      authDomain: fbCfg.authDomain || null,
+      environment: process.env.VERCEL ? 'vercel' : 'node',
+      lastFirebaseSyncAt: store.lastFirebaseSyncAt || null,
+      counts: {
+        requests: store.requests.length,
+        members: store.members.length,
+        satisfaction: store.satisfaction.length,
+        activityLogs: store.activityLogs.length,
+        lineLogs: store.lineLogs.length,
+      },
+    });
+  });
+
+  app.get('/api/firebase/snapshot', requireAuth('admin'), (_req, res) => {
+    const store = loadStore();
+    res.json({
+      environment: process.env.VERCEL ? 'vercel' : 'node',
+      publicConfig: {
+        hospitalName: PHICHIT_HOSPITAL_INFO.name,
+        lineOaId: store.lineOaId || PHICHIT_HOSPITAL_INFO.defaultLineOaId,
+        spreadsheetId: store.spreadsheetId || '',
+      },
+      requests: store.requests.slice(0, 100).map((r) => ({
+        id: r.id,
+        requestCode: r.requestCode,
+        caseType: r.caseType || 'self',
+        applicantName: r.applicantName,
+        maskedNationalId: r.maskedNationalId,
+        phone: r.phone,
+        email: r.email,
+        lineUserId: r.lineUserId || '',
+        reasonId: r.reasonId,
+        reasonLabel: r.reasonLabel,
+        feeBaht: r.feeBaht,
+        businessDays: r.businessDays,
+        estimatedReadyDate: r.estimatedReadyDate,
+        deliveryMethod: r.deliveryMethod,
+        status: r.status,
+        adminNote: r.adminNote || '',
+        trackingNumber: r.trackingNumber || '',
+        deletedAttachmentCount: r.deletedAttachmentCount || 0,
+      })),
+      members: store.members.slice(0, 100).map((m) => ({
+        id: m.id,
+        fullName: m.fullName,
+        maskedNationalId: m.maskedNationalId,
+        phone: m.phone,
+        email: m.email,
+        lineUserId: m.lineUserId || '',
+        memberStatus: m.memberStatus,
+        statusNote: m.statusNote || '',
+        pdpaAccepted: m.pdpaAccepted,
+      })),
+      satisfaction: store.satisfaction.slice(0, 100).map((s) => ({
+        id: s.id,
+        respondentName: s.respondentName,
+        easeOfUse: s.easeOfUse,
+        speed: s.speed,
+        clarity: s.clarity,
+        securityTrust: s.securityTrust,
+        overall: s.overall,
+        comment: s.comment || '',
+      })),
+      activityLogs: store.activityLogs.slice(0, 100).map((a) => ({
+        id: a.id,
+        category: a.category,
+        actorRole: a.actorRole,
+        actorIdentifier: a.actorIdentifier,
+        summary: a.summary,
+      })),
+      lineLogs: store.lineLogs.slice(0, 100).map((l) => ({
+        id: l.id,
+        recipient: l.recipient,
+        category: l.category,
+        message: l.message,
+        deliveryMode: l.deliveryMode,
+      })),
+    });
+  });
+
+  app.post('/api/firebase/mark-synced', requireAuth('admin'), (req, res) => {
+    const session = (req as express.Request & { authSession: NonNullable<ReturnType<typeof getSession>> }).authSession;
+    const store = loadStore();
+    const nowIso = new Date().toISOString();
+    store.lastFirebaseSyncAt = nowIso;
+    const { requestCount, memberCount, satisfactionCount } = req.body ?? {};
+    appendActivityLog(store, {
+      category: 'notification',
+      actorRole: 'admin',
+      actorIdentifier: session.usernameOrEmail,
+      email: store.linkedOwnerEmail,
+      summary: `ซิงค์ข้อมูลเซิร์ฟเวอร์กับ Firebase Firestore เรียบร้อยแล้ว (คำขอ ${Number(requestCount || store.requests.length)} · สมาชิก ${Number(memberCount || store.members.length)} · ประเมิน ${Number(satisfactionCount || store.satisfaction.length)})`,
+      deviceLabel: session.deviceLabel,
+    });
+    saveStore(store);
+    res.json({ ok: true, syncedAt: nowIso });
+  });
+
+  app.post('/api/firebase/restore', requireAuth('admin'), (req, res) => {
+    const session = (req as express.Request & { authSession: NonNullable<ReturnType<typeof getSession>> }).authSession;
+    const store = loadStore();
+    const { publicConfig, requests, satisfaction } = req.body ?? {};
+    let restoredRequests = 0;
+    let restoredSatisfaction = 0;
+
+    if (publicConfig && typeof publicConfig === 'object') {
+      if (typeof publicConfig.lineOaId === 'string' && publicConfig.lineOaId.trim()) {
+        store.lineOaId = publicConfig.lineOaId.trim();
+      }
+      if (typeof publicConfig.spreadsheetId === 'string' && isValidSpreadsheetId(publicConfig.spreadsheetId)) {
+        store.spreadsheetId = publicConfig.spreadsheetId.trim();
+      }
+    }
+
+    if (Array.isArray(requests)) {
+      for (const incomingReq of requests) {
+        if (!incomingReq || typeof incomingReq.id !== 'string' || typeof incomingReq.requestCode !== 'string') {
+          continue;
+        }
+        const existingReq = store.requests.find(
+          (r) => r.id === incomingReq.id || r.requestCode === incomingReq.requestCode
+        );
+        if (existingReq) {
+          if (typeof incomingReq.status === 'string') existingReq.status = incomingReq.status as RequestStatus;
+          if (typeof incomingReq.adminNote === 'string') existingReq.adminNote = incomingReq.adminNote;
+          if (typeof incomingReq.trackingNumber === 'string') existingReq.trackingNumber = incomingReq.trackingNumber;
+        } else {
+          const nowIso = new Date().toISOString();
+          store.requests.push({
+            id: incomingReq.id,
+            requestCode: incomingReq.requestCode,
+            caseType: incomingReq.caseType || 'self',
+            applicantName: String(incomingReq.applicantName || 'ผู้ยื่นคำขอ'),
+            nationalId: '',
+            maskedNationalId: String(incomingReq.maskedNationalId || '-'),
+            phone: String(incomingReq.phone || ''),
+            email: String(incomingReq.email || ''),
+            lineUserId: String(incomingReq.lineUserId || ''),
+            reasonId: incomingReq.reasonId || 'treatment',
+            reasonLabel: String(incomingReq.reasonLabel || 'เพื่อการรักษาต่อ'),
+            feeBaht: Number(incomingReq.feeBaht || 50),
+            businessDays: Number(incomingReq.businessDays || 3),
+            estimatedReadyDate: String(incomingReq.estimatedReadyDate || ''),
+            deliveryMethod: incomingReq.deliveryMethod === 'mail' ? 'mail' : 'self',
+            isProxy: false,
+            attachments: {},
+            status: incomingReq.status || 'submitted',
+            adminNote: typeof incomingReq.adminNote === 'string' ? incomingReq.adminNote : undefined,
+            trackingNumber: typeof incomingReq.trackingNumber === 'string' ? incomingReq.trackingNumber : undefined,
+            deletedAttachmentCount: Number(incomingReq.deletedAttachmentCount || 0),
+            history: [
+              {
+                status: incomingReq.status || 'submitted',
+                timestamp: nowIso,
+                note: 'กู้คืนข้อมูลจาก Firebase Firestore ลงเซิร์ฟเวอร์',
+                updatedBy: session.usernameOrEmail,
+              },
+            ],
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          });
+          restoredRequests += 1;
+        }
+      }
+    }
+
+    if (Array.isArray(satisfaction)) {
+      for (const incomingSat of satisfaction) {
+        if (!incomingSat || typeof incomingSat.id !== 'string') continue;
+        if (!store.satisfaction.some((s) => s.id === incomingSat.id)) {
+          store.satisfaction.push({
+            id: incomingSat.id,
+            respondentName: String(incomingSat.respondentName || 'ผู้รับบริการ'),
+            easeOfUse: Number(incomingSat.easeOfUse || 5),
+            speed: Number(incomingSat.speed || 5),
+            clarity: Number(incomingSat.clarity || 5),
+            securityTrust: Number(incomingSat.securityTrust || 5),
+            overall: Number(incomingSat.overall || 5),
+            comment: String(incomingSat.comment || ''),
+            createdAt: new Date().toISOString(),
+          });
+          restoredSatisfaction += 1;
+        }
+      }
+    }
+
+    store.lastFirebaseSyncAt = new Date().toISOString();
+    appendActivityLog(store, {
+      category: 'notification',
+      actorRole: 'admin',
+      actorIdentifier: session.usernameOrEmail,
+      email: store.linkedOwnerEmail,
+      summary: `กู้คืนข้อมูลจาก Firebase Firestore ลงเซิร์ฟเวอร์แล้ว (+คำขอ ${restoredRequests} · +ผลประเมิน ${restoredSatisfaction})`,
+      deviceLabel: session.deviceLabel,
+    });
+    saveStore(store);
+
+    res.json({
+      ok: true,
+      restoredRequests,
+      restoredSatisfaction,
+      message: `เชื่อมต่อและดึงข้อมูลจาก Firebase ลงเซิร์ฟเวอร์แล้ว (+${restoredRequests} คำขอ, +${restoredSatisfaction} แบบประเมิน)`,
+    });
   });
 
   app.use('/api', (_req, res) => {

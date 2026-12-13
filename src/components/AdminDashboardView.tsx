@@ -55,6 +55,8 @@ import {
   exportRequestsToExcel,
   triggerPrintablePdfReport,
 } from '../utils/exportReports';
+import { FIREBASE_META, testConnection } from '../services/firebase';
+import { restoreFirestoreToServer, syncServerToFirestore } from '../services/firestoreSync';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { QrCodePanel } from './QrCodePanel';
 
@@ -147,9 +149,16 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     environment?: string;
     time?: string;
     message: string;
+    firebaseConnected?: boolean;
+    firebaseProjectId?: string | null;
+    firestoreDatabaseId?: string | null;
+    lastFirebaseSyncAt?: string | null;
+    firestoreClientStatus?: string;
   }>({
     status: 'checking',
     message: isEn ? 'Checking server connection...' : 'กำลังตรวจสอบการเชื่อมต่อเซิร์ฟเวอร์...',
+    firebaseProjectId: FIREBASE_META.projectId,
+    firestoreDatabaseId: FIREBASE_META.firestoreDatabaseId,
   });
 
   // Request Filters & Modals
@@ -223,17 +232,24 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [copiedScript, setCopiedScript] = useState(false);
 
   const checkServerHealth = useCallback(async () => {
-    setServerHealth({
+    setServerHealth((prev) => ({
+      ...prev,
       status: 'checking',
       message: 'กำลังทดสอบการเชื่อมต่อเซิร์ฟเวอร์...',
-    });
+    }));
     try {
-      const res = await fetch('/api/health', { cache: 'no-store' });
+      const [res, clientFbState] = await Promise.all([
+        fetch('/api/health', { cache: 'no-store' }),
+        testConnection(),
+      ]);
       const contentType = res.headers.get('content-type') || '';
       if (!res.ok || !contentType.includes('application/json')) {
         setServerHealth({
           status: 'error',
           message: `เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง (HTTP ${res.status})`,
+          firebaseProjectId: FIREBASE_META.projectId,
+          firestoreDatabaseId: FIREBASE_META.firestoreDatabaseId,
+          firestoreClientStatus: clientFbState,
         });
         return;
       }
@@ -241,6 +257,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         ok?: boolean;
         time?: string;
         environment?: string;
+        firebaseConnected?: boolean;
+        firebaseProjectId?: string | null;
+        firestoreDatabaseId?: string | null;
+        lastFirebaseSyncAt?: string | null;
       };
       if (data.ok) {
         setServerHealth({
@@ -248,17 +268,27 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           environment: data.environment || 'node',
           time: data.time,
           message: 'เชื่อมต่อเซิร์ฟเวอร์ API พร้อมใช้งาน',
+          firebaseConnected: Boolean(data.firebaseConnected),
+          firebaseProjectId: data.firebaseProjectId || FIREBASE_META.projectId,
+          firestoreDatabaseId: data.firestoreDatabaseId || FIREBASE_META.firestoreDatabaseId,
+          lastFirebaseSyncAt: data.lastFirebaseSyncAt || null,
+          firestoreClientStatus: clientFbState,
         });
       } else {
         setServerHealth({
           status: 'error',
           message: 'เซิร์ฟเวอร์ไม่พร้อมให้บริการ',
+          firebaseProjectId: FIREBASE_META.projectId,
+          firestoreDatabaseId: FIREBASE_META.firestoreDatabaseId,
+          firestoreClientStatus: clientFbState,
         });
       }
     } catch {
       setServerHealth({
         status: 'error',
         message: 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ /api/health ได้',
+        firebaseProjectId: FIREBASE_META.projectId,
+        firestoreDatabaseId: FIREBASE_META.firestoreDatabaseId,
       });
     }
   }, []);
@@ -604,6 +634,49 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       setCloudFeedback(`ตรวจสอบสเปรดชีต "${data.title}" (${data.sheets.length} แท็บ) สำเร็จ`);
     } catch {
       setCloudFeedback('เกิดข้อผิดพลาดระหว่างเชื่อมต่อ Google Sheets API');
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handleSyncFirebaseFirestore = async () => {
+    if (!adminToken) return;
+    if (!googleUser) {
+      setCloudFeedback('กรุณาลงชื่อเข้าใช้ด้วย Google ก่อนซิงค์ข้อมูลระหว่างเซิร์ฟเวอร์กับ Firebase Firestore');
+      onGoogleSignIn();
+      return;
+    }
+    setCloudFeedback(null);
+    setCloudBusy(true);
+    try {
+      const result = await syncServerToFirestore(adminToken);
+      setCloudFeedback(
+        `ซิงค์ข้อมูลเซิร์ฟเวอร์ขึ้น Firebase Firestore สำเร็จ (คำขอ ${result.syncedCounts.requests} · สมาชิก ${result.syncedCounts.members} · ประเมิน ${result.syncedCounts.satisfaction})`
+      );
+      await loadConsoleData();
+    } catch (err) {
+      setCloudFeedback(err instanceof Error ? err.message : 'ไม่สามารถซิงค์ข้อมูลขึ้น Firebase ได้');
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handleRestoreFirebaseToServer = async () => {
+    if (!adminToken) return;
+    if (!googleUser) {
+      setCloudFeedback('กรุณาลงชื่อเข้าใช้ด้วย Google ก่อนดึงข้อมูลจาก Firebase ลงเซิร์ฟเวอร์');
+      onGoogleSignIn();
+      return;
+    }
+    setCloudFeedback(null);
+    setCloudBusy(true);
+    try {
+      const result = await restoreFirestoreToServer(adminToken);
+      setCloudFeedback(result.message);
+      await loadConsoleData();
+      onConfigUpdated?.();
+    } catch (err) {
+      setCloudFeedback(err instanceof Error ? err.message : 'ไม่สามารถกู้คืนข้อมูลจาก Firebase ลงเซิร์ฟเวอร์ได้');
     } finally {
       setCloudBusy(false);
     }
@@ -1583,7 +1656,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             </div>
           )}
 
-          {/* Server Connection Status Banner */}
+          {/* Server & Firebase Firestore Connection Status Banner */}
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-start gap-3">
               <Server
@@ -1598,22 +1671,55 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               />
               <div>
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                  สถานะการเชื่อมต่อเซิร์ฟเวอร์: {serverHealth.message}
+                  สถานะการเชื่อมต่อเซิร์ฟเวอร์ & Firebase: {serverHealth.message}
                 </h2>
+                <p className="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">
+                  Firebase Project: {serverHealth.firebaseProjectId || FIREBASE_META.projectId} · DB:{' '}
+                  {serverHealth.firestoreDatabaseId || FIREBASE_META.firestoreDatabaseId} (
+                  {serverHealth.firestoreClientStatus === 'connected'
+                    ? 'Firestore พร้อมใช้งาน'
+                    : serverHealth.firestoreClientStatus === 'offline'
+                      ? 'ออฟไลน์'
+                      : 'เชื่อมต่อแล้ว'}
+                  )
+                </p>
                 <p className="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">
                   อีเมลที่ผูกกับ Google Sheets: {linkedOwnerEmail} · LINE OA: {lineOaId}
                   {serverHealth.time ? ` · ตรวจล่าสุด ${new Date(serverHealth.time).toLocaleTimeString('th-TH')}` : ''}
+                  {serverHealth.lastFirebaseSyncAt
+                    ? ` · ซิงค์ Firebase ล่าสุด ${new Date(serverHealth.lastFirebaseSyncAt).toLocaleTimeString('th-TH')}`
+                    : ''}
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => void checkServerHealth()}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
-            >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>ทดสอบเชื่อมต่อเซิร์ฟเวอร์</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={cloudBusy}
+                onClick={() => void handleSyncFirebaseFirestore()}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#1b4b91] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#143970] disabled:opacity-50 dark:bg-blue-600"
+              >
+                <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>ซิงค์ขึ้น Firebase</span>
+              </button>
+              <button
+                type="button"
+                disabled={cloudBusy}
+                onClick={() => void handleRestoreFirebaseToServer()}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#1b4b91] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1b4b91] hover:bg-blue-50 disabled:opacity-50 dark:border-blue-500 dark:bg-slate-800 dark:text-blue-300"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>กู้คืนลงเซิร์ฟเวอร์</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void checkServerHealth()}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>ทดสอบเชื่อมต่อเซิร์ฟเวอร์</span>
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

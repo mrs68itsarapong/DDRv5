@@ -21,6 +21,8 @@ const RequestFormView = lazy(() =>
   import('./components/RequestFormView').then((m) => ({ default: m.RequestFormView }))
 );
 import { useOnlineStatus } from './hooks/usePWA';
+import { testConnection } from './services/firebase';
+import { fetchPublicConfigFromFirestore } from './services/firestoreSync';
 import { googleSignIn, googleSignOut, initGoogleAuth } from './services/googleAuth';
 import { HEADER_TEXT } from './shared/i18n';
 import { PHICHIT_HOSPITAL_INFO } from './shared/medicalRules';
@@ -112,6 +114,12 @@ export default function App() {
 
   useEffect(() => {
     loadPublicConfig();
+    void testConnection();
+    void fetchPublicConfigFromFirestore().then((cfg) => {
+      if (cfg?.lineOaId) {
+        setLineOaId(cfg.lineOaId);
+      }
+    });
   }, [loadPublicConfig]);
 
   useEffect(() => {

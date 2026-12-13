@@ -1,0 +1,450 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized hospital administrator profile mapped by Firebase Auth UID for Firestore RBAC.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "super_admin"]
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt", "updatedAt"]
+    },
+    "HospitalPublicConfig": {
+      "title": "HospitalPublicConfig",
+      "description": "Non-PII Phichit Hospital portal configuration synchronized with the Express API server.",
+      "type": "object",
+      "properties": {
+        "hospitalName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "lineOaId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "spreadsheetId": {
+          "type": "string",
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["hospitalName", "lineOaId", "spreadsheetId", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "HospitalSnapshot": {
+      "title": "HospitalSnapshot",
+      "description": "Server state synchronization metadata connecting Express API storage with Firestore.",
+      "type": "object",
+      "properties": {
+        "syncedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "environment": {
+          "type": "string",
+          "enum": ["node", "vercel"]
+        },
+        "requestCount": {
+          "type": "number"
+        },
+        "memberCount": {
+          "type": "number"
+        },
+        "satisfactionCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["syncedByUid", "environment", "requestCount", "memberCount", "satisfactionCount", "createdAt", "updatedAt"]
+    },
+    "MedicalRequestRecord": {
+      "title": "MedicalRequestRecord",
+      "description": "Medical record request document synced from the hospital Express server (no base64 attachment blobs stored).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "requestCode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "caseType": {
+          "type": "string",
+          "enum": ["self", "minor_under_15", "deceased"]
+        },
+        "applicantName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "maskedNationalId": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "lineUserId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "reasonId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "reasonLabel": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "feeBaht": {
+          "type": "number"
+        },
+        "businessDays": {
+          "type": "number"
+        },
+        "estimatedReadyDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "deliveryMethod": {
+          "type": "string",
+          "enum": ["self", "mail"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["submitted", "verifying", "preparing", "ready", "shipped", "completed", "rejected"]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "trackingNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "deletedAttachmentCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "requestCode",
+        "ownerUid",
+        "caseType",
+        "applicantName",
+        "maskedNationalId",
+        "reasonId",
+        "feeBaht",
+        "deliveryMethod",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemberDirectoryRecord": {
+      "title": "MemberDirectoryRecord",
+      "description": "Registered hospital member metadata synchronized with Firestore (PII isolated to owner or admin).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "maskedNationalId": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "lineUserId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "memberStatus": {
+          "type": "string",
+          "enum": ["active", "pending_verify", "suspended"]
+        },
+        "statusNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "pdpaAccepted": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "fullName", "maskedNationalId", "memberStatus", "pdpaAccepted", "createdAt", "updatedAt"]
+    },
+    "SatisfactionEntry": {
+      "title": "SatisfactionEntry",
+      "description": "1-5 Emoji service satisfaction survey entry synced with Firestore.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "respondentName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "easeOfUse": {
+          "type": "number"
+        },
+        "speed": {
+          "type": "number"
+        },
+        "clarity": {
+          "type": "number"
+        },
+        "securityTrust": {
+          "type": "number"
+        },
+        "overall": {
+          "type": "number"
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "respondentName", "easeOfUse", "speed", "clarity", "securityTrust", "overall", "createdAt", "updatedAt"]
+    },
+    "SystemAuditEntry": {
+      "title": "SystemAuditEntry",
+      "description": "System and authentication activity audit log synced for administrators.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["member", "admin", "system"]
+        },
+        "actorIdentifier": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "category", "actorRole", "actorIdentifier", "summary", "createdAt", "updatedAt"]
+    },
+    "LineDispatchLog": {
+      "title": "LineDispatchLog",
+      "description": "LINE notification dispatch history entry synced for administrators.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipient": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "deliveryMode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "recipient", "category", "message", "deliveryMode", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Authorized admin role registry keyed by Firebase Auth UID."
+    },
+    "/publicConfig/{configId}": {
+      "schema": {
+        "$ref": "#/entities/HospitalPublicConfig"
+      },
+      "description": "Non-PII Phichit Hospital portal metadata synchronized with the Express API server."
+    },
+    "/serverSnapshots/{snapshotId}": {
+      "schema": {
+        "$ref": "#/entities/HospitalSnapshot"
+      },
+      "description": "Admin-only Express server snapshot sync status records."
+    },
+    "/requests/{requestId}": {
+      "schema": {
+        "$ref": "#/entities/MedicalRequestRecord"
+      },
+      "description": "Medical record request records synced between Express server and Firestore."
+    },
+    "/members/{memberId}": {
+      "schema": {
+        "$ref": "#/entities/MemberDirectoryRecord"
+      },
+      "description": "Registered hospital member metadata records."
+    },
+    "/satisfaction/{recordId}": {
+      "schema": {
+        "$ref": "#/entities/SatisfactionEntry"
+      },
+      "description": "1-5 Emoji satisfaction evaluation records."
+    },
+    "/activityLogs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/SystemAuditEntry"
+      },
+      "description": "System and auth audit logs for hospital administrators."
+    },
+    "/lineLogs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/LineDispatchLog"
+      },
+      "description": "LINE notification dispatch history for hospital administrators."
+    }
+  }
+}

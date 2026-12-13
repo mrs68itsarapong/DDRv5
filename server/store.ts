@@ -41,6 +41,7 @@ export interface AppStoreState {
   lineOaId: string;
   spreadsheetId?: string;
   appsScriptUrl?: string;
+  lastFirebaseSyncAt?: string;
 }
 
 const DATA_DIR = process.env.VERCEL

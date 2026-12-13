@@ -1,0 +1,365 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'mrs68itsarapong.kee@kmpht.ac.th' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'displayName', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() > 3 && data.email.size() <= 160
+        && data.role in ['admin', 'super_admin']
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 160))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHospitalPublicConfig(data) {
+      return data.keys().hasAll(['hospitalName', 'lineOaId', 'spreadsheetId', 'updatedByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['hospitalName', 'lineOaId', 'spreadsheetId', 'updatedByUid', 'createdAt', 'updatedAt'])
+        && data.hospitalName is string && data.hospitalName.size() > 0 && data.hospitalName.size() <= 200
+        && data.lineOaId is string && data.lineOaId.size() > 0 && data.lineOaId.size() <= 80
+        && data.spreadsheetId is string && data.spreadsheetId.size() > 5 && data.spreadsheetId.size() <= 120
+        && data.spreadsheetId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidId(data.updatedByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHospitalSnapshot(data) {
+      return data.keys().hasAll(['syncedByUid', 'environment', 'requestCount', 'memberCount', 'satisfactionCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['syncedByUid', 'environment', 'requestCount', 'memberCount', 'satisfactionCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.syncedByUid)
+        && data.environment in ['node', 'vercel']
+        && data.requestCount is number && data.requestCount >= 0 && data.requestCount <= 100000
+        && data.memberCount is number && data.memberCount >= 0 && data.memberCount <= 100000
+        && data.satisfactionCount is number && data.satisfactionCount >= 0 && data.satisfactionCount <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMedicalRequest(data) {
+      return data.keys().hasAll([
+          'id', 'requestCode', 'ownerUid', 'caseType', 'applicantName',
+          'maskedNationalId', 'reasonId', 'feeBaht', 'deliveryMethod',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'requestCode', 'ownerUid', 'caseType', 'applicantName',
+          'maskedNationalId', 'phone', 'email', 'lineUserId', 'reasonId',
+          'reasonLabel', 'feeBaht', 'businessDays', 'estimatedReadyDate',
+          'deliveryMethod', 'status', 'adminNote', 'trackingNumber',
+          'deletedAttachmentCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.requestCode is string && data.requestCode.size() >= 4 && data.requestCode.size() <= 64
+        && isValidId(data.ownerUid)
+        && data.caseType in ['self', 'minor_under_15', 'deceased']
+        && data.applicantName is string && data.applicantName.size() >= 2 && data.applicantName.size() <= 200
+        && data.maskedNationalId is string && data.maskedNationalId.size() >= 5 && data.maskedNationalId.size() <= 32
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 32))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('lineUserId' in data) || (data.lineUserId is string && data.lineUserId.size() <= 120))
+        && data.reasonId is string && data.reasonId.size() >= 2 && data.reasonId.size() <= 64
+        && (!('reasonLabel' in data) || (data.reasonLabel is string && data.reasonLabel.size() <= 200))
+        && data.feeBaht is number && data.feeBaht >= 0 && data.feeBaht <= 50000
+        && (!('businessDays' in data) || (data.businessDays is number && data.businessDays >= 0 && data.businessDays <= 365))
+        && (!('estimatedReadyDate' in data) || (data.estimatedReadyDate is string && data.estimatedReadyDate.size() <= 40))
+        && data.deliveryMethod in ['self', 'mail']
+        && data.status in ['submitted', 'verifying', 'preparing', 'ready', 'shipped', 'completed', 'rejected']
+        && (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 600))
+        && (!('trackingNumber' in data) || (data.trackingNumber is string && data.trackingNumber.size() <= 80))
+        && (!('deletedAttachmentCount' in data) || (data.deletedAttachmentCount is number && data.deletedAttachmentCount >= 0 && data.deletedAttachmentCount <= 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMemberRecord(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'fullName', 'maskedNationalId',
+          'memberStatus', 'pdpaAccepted', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'fullName', 'maskedNationalId', 'phone',
+          'email', 'lineUserId', 'memberStatus', 'statusNote',
+          'pdpaAccepted', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerUid)
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 200
+        && data.maskedNationalId is string && data.maskedNationalId.size() >= 5 && data.maskedNationalId.size() <= 32
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 32))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('lineUserId' in data) || (data.lineUserId is string && data.lineUserId.size() <= 120))
+        && data.memberStatus in ['active', 'pending_verify', 'suspended']
+        && (!('statusNote' in data) || (data.statusNote is string && data.statusNote.size() <= 400))
+        && data.pdpaAccepted is bool && data.pdpaAccepted == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSatisfactionEntry(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'respondentName', 'easeOfUse', 'speed',
+          'clarity', 'securityTrust', 'overall', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'respondentName', 'easeOfUse', 'speed',
+          'clarity', 'securityTrust', 'overall', 'comment',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerUid)
+        && data.respondentName is string && data.respondentName.size() >= 1 && data.respondentName.size() <= 160
+        && data.easeOfUse is number && data.easeOfUse >= 1 && data.easeOfUse <= 5
+        && data.speed is number && data.speed >= 1 && data.speed <= 5
+        && data.clarity is number && data.clarity >= 1 && data.clarity <= 5
+        && data.securityTrust is number && data.securityTrust >= 1 && data.securityTrust <= 5
+        && data.overall is number && data.overall >= 1 && data.overall <= 5
+        && (!('comment' in data) || (data.comment is string && data.comment.size() <= 600))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSystemAuditEntry(data) {
+      return data.keys().hasAll(['id', 'ownerUid', 'category', 'actorRole', 'actorIdentifier', 'summary', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerUid', 'category', 'actorRole', 'actorIdentifier', 'summary', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerUid)
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 64
+        && data.actorRole in ['member', 'admin', 'system']
+        && data.actorIdentifier is string && data.actorIdentifier.size() >= 1 && data.actorIdentifier.size() <= 160
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLineDispatchLog(data) {
+      return data.keys().hasAll(['id', 'ownerUid', 'recipient', 'category', 'message', 'deliveryMode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerUid', 'recipient', 'category', 'message', 'deliveryMode', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerUid)
+        && data.recipient is string && data.recipient.size() >= 1 && data.recipient.size() <= 160
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 64
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 1000
+        && data.deliveryMode is string && data.deliveryMode.size() >= 1 && data.deliveryMode.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    // Startup connection validation doc (non-PII single document check)
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+      allow list, create, update, delete: if false;
+    }
+
+    // Admin role registry
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isAdmin() || (isVerifiedUser() && adminUid == request.auth.uid));
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(adminUid) && isValidAdminUser(incoming())
+        && incoming().uid == adminUid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(adminUid) && isValidAdminUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role', 'displayName', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    // Non-PII hospital configuration synchronized with the Express API server
+    match /publicConfig/{configId} {
+      allow get: if isValidId(configId) && configId == 'hospital';
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(configId) && configId == 'hospital'
+        && isValidHospitalPublicConfig(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(configId) && configId == 'hospital'
+        && isValidHospitalPublicConfig(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['hospitalName', 'lineOaId', 'spreadsheetId', 'updatedByUid', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Express server snapshot synchronization metadata (admin only)
+    match /serverSnapshots/{snapshotId} {
+      allow get: if isAdmin() && isValidId(snapshotId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(snapshotId)
+        && isValidHospitalSnapshot(incoming())
+        && incoming().syncedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(snapshotId)
+        && isValidHospitalSnapshot(incoming())
+        && incoming().syncedByUid == request.auth.uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['syncedByUid', 'environment', 'requestCount', 'memberCount', 'satisfactionCount', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(snapshotId);
+    }
+
+    // Medical record requests (PII protected: admin or owner UID only)
+    match /requests/{requestId} {
+      allow get: if isValidId(requestId) && isVerifiedUser() && (isAdmin() || existing().ownerUid == request.auth.uid);
+      allow list: if isVerifiedUser() && (isAdmin() || existing().ownerUid == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(requestId)
+        && isValidMedicalRequest(incoming())
+        && incoming().id == requestId
+        && (isAdmin() || incoming().ownerUid == request.auth.uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(requestId)
+        && isValidMedicalRequest(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'requestCode', 'caseType', 'applicantName', 'maskedNationalId', 'phone',
+            'email', 'lineUserId', 'reasonId', 'reasonLabel', 'feeBaht', 'businessDays',
+            'estimatedReadyDate', 'deliveryMethod', 'status', 'adminNote', 'trackingNumber',
+            'deletedAttachmentCount', 'updatedAt'
+          ])) ||
+          (existing().ownerUid == request.auth.uid && existing().status != 'completed'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'phone', 'email', 'lineUserId', 'deliveryMethod', 'updatedAt'
+            ]))
+        );
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    // Registered hospital members (PII protected: admin or owner UID only)
+    match /members/{memberId} {
+      allow get: if isValidId(memberId) && isVerifiedUser() && (isAdmin() || existing().ownerUid == request.auth.uid);
+      allow list: if isVerifiedUser() && (isAdmin() || existing().ownerUid == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(memberId)
+        && isValidMemberRecord(incoming())
+        && incoming().id == memberId
+        && (isAdmin() || (incoming().ownerUid == request.auth.uid && incoming().memberStatus == 'pending_verify'))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(memberId)
+        && isValidMemberRecord(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'maskedNationalId', 'phone', 'email', 'lineUserId',
+            'memberStatus', 'statusNote', 'pdpaAccepted', 'updatedAt'
+          ])) ||
+          (existing().ownerUid == request.auth.uid
+            && incoming().memberStatus == existing().memberStatus
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'phone', 'email', 'lineUserId', 'updatedAt'
+            ]))
+        );
+      allow delete: if isAdmin() && isValidId(memberId);
+    }
+
+    // Patient 1-5 Emoji satisfaction surveys
+    match /satisfaction/{recordId} {
+      allow get: if isValidId(recordId) && isVerifiedUser() && (isAdmin() || existing().ownerUid == request.auth.uid);
+      allow list: if isVerifiedUser() && (isAdmin() || existing().ownerUid == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(recordId)
+        && isValidSatisfactionEntry(incoming())
+        && incoming().id == recordId
+        && (isAdmin() || incoming().ownerUid == request.auth.uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(recordId)
+        && isValidSatisfactionEntry(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'respondentName', 'easeOfUse', 'speed', 'clarity', 'securityTrust', 'overall', 'comment', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(recordId);
+    }
+
+    // System activity audit logs (admin only)
+    match /activityLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId)
+        && isValidSystemAuditEntry(incoming())
+        && incoming().id == logId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(logId)
+        && isValidSystemAuditEntry(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['category', 'actorRole', 'actorIdentifier', 'summary', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(logId);
+    }
+
+    // LINE notification dispatch history (admin only)
+    match /lineLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId)
+        && isValidLineDispatchLog(incoming())
+        && incoming().id == logId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(logId)
+        && isValidLineDispatchLog(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['recipient', 'category', 'message', 'deliveryMode', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(logId);
+    }
+  }
+}

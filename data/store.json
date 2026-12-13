@@ -958,6 +958,26 @@
   "lastAutoBackupDate": "2026-12-02",
   "activityLogs": [
     {
+      "id": "ACT-4754AD9A",
+      "timestamp": "2026-12-13T09:13:46.136Z",
+      "category": "auth_login",
+      "actorRole": "admin",
+      "actorIdentifier": "admin01",
+      "email": "admin01@pch-records.local",
+      "summary": "ผู้ดูแลระบบ admin01 (พว.กัญญา พนม (หัวหน้างานเวชระเบียน)) เข้าสู่ระบบแบบด่วน",
+      "deviceLabel": "เว็บเบราว์เซอร์"
+    },
+    {
+      "id": "ACT-D6F4BDEB",
+      "timestamp": "2026-12-13T09:12:42.815Z",
+      "category": "auth_login",
+      "actorRole": "admin",
+      "actorIdentifier": "admin01",
+      "email": "admin01@pch-records.local",
+      "summary": "ผู้ดูแลระบบ admin01 (พว.กัญญา พนม (หัวหน้างานเวชระเบียน)) เข้าสู่ระบบแบบด่วน",
+      "deviceLabel": "Google Chrome on Linux (1440x900)"
+    },
+    {
       "id": "ACT-8830FF77",
       "timestamp": "2026-12-06T12:32:45.405Z",
       "category": "auth_login",
