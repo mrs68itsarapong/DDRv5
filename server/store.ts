@@ -42,6 +42,8 @@ export interface AppStoreState {
   spreadsheetId?: string;
   appsScriptUrl?: string;
   lastFirebaseSyncAt?: string;
+  lastSheetsSyncAt?: string;
+  lastSheetsSyncMode?: string;
 }
 
 const DATA_DIR = process.env.VERCEL
@@ -452,7 +454,8 @@ export function loadStore(): AppStoreState {
       }
       if (
         !parsed.spreadsheetId ||
-        parsed.spreadsheetId === '10ogmhHgrQAKdnSQL7lC6NnEIjgRrtdfSkyuePvMSsb4'
+        parsed.spreadsheetId === '10ogmhHgrQAKdnSQL7lC6NnEIjgRrtdfSkyuePvMSsb4' ||
+        parsed.spreadsheetId === '1SRQXaKWjCBAOktrv75P7Re7LzCov9ttCzDi0wkXLmFc'
       ) {
         parsed.spreadsheetId = TARGET_SPREADSHEET_ID;
         saveStore(parsed);

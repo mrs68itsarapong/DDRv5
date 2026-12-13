@@ -163,22 +163,30 @@ function broadcastSse(event: string, data: unknown) {
   }
 }
 
+function buildFullSheetsDataset(store: AppStoreState) {
+  return {
+    members: store.members.map(sanitizeMember),
+    requests: store.requests,
+    satisfaction: store.satisfaction,
+    activityLogs: store.activityLogs,
+    lineLogs: store.lineLogs,
+    admins: store.admins.map(sanitizeAdmin),
+    securityAlerts: store.securityAlerts,
+    spreadsheetId: store.spreadsheetId,
+  };
+}
+
 async function triggerSheetsSyncBackground() {
   const store = loadStore();
   try {
-    const result = await syncAllToGoogleSheets(
-      {
-        members: store.members.map(sanitizeMember),
-        requests: store.requests,
-        satisfaction: store.satisfaction,
-        activityLogs: store.activityLogs,
-        lineLogs: store.lineLogs,
-      },
-      { spreadsheetId: store.spreadsheetId }
-    );
+    const result = await syncAllToGoogleSheets(buildFullSheetsDataset(store), {
+      spreadsheetId: store.spreadsheetId,
+    });
     if (result.success) {
       store.requests.forEach((r) => (r.syncedToSheets = true));
       store.satisfaction.forEach((s) => (s.syncedToSheets = true));
+      store.lastSheetsSyncAt = result.syncedAt || new Date().toISOString();
+      store.lastSheetsSyncMode = result.mode;
       saveStore(store);
     }
   } catch {
@@ -215,6 +223,8 @@ export function createApiApp(): express.Express {
       spreadsheetId: store.spreadsheetId,
       linkedOwnerEmail: store.linkedOwnerEmail,
       lineOaId: store.lineOaId,
+      lastSheetsSyncAt: store.lastSheetsSyncAt,
+      lastSheetsSyncMode: store.lastSheetsSyncMode,
     });
     res.json({
       ok: true,
@@ -223,6 +233,8 @@ export function createApiApp(): express.Express {
       spreadsheetId: sheets.spreadsheetId,
       linkedOwnerEmail: store.linkedOwnerEmail,
       lineOaId: store.lineOaId,
+      lastSheetsSyncAt: store.lastSheetsSyncAt || null,
+      lastSheetsSyncMode: store.lastSheetsSyncMode || null,
       firebaseConnected: Boolean(fbCfg.projectId && fbCfg.firestoreDatabaseId),
       firebaseProjectId: fbCfg.projectId || null,
       firestoreDatabaseId: fbCfg.firestoreDatabaseId || null,
@@ -1227,7 +1239,10 @@ export function createApiApp(): express.Express {
       spreadsheetId: store.spreadsheetId,
       linkedOwnerEmail: store.linkedOwnerEmail,
       lineOaId: store.lineOaId,
+      lastSheetsSyncAt: store.lastSheetsSyncAt,
+      lastSheetsSyncMode: store.lastSheetsSyncMode,
     });
+    const previewRows = buildSpreadsheetRows(buildFullSheetsDataset(store));
     res.json({
       ...status,
       appsScriptTemplate: getAppsScriptTemplate(status.spreadsheetId),
@@ -1237,14 +1252,11 @@ export function createApiApp(): express.Express {
         Satisfaction: store.satisfaction.length,
         AuthAndSystemLogs: store.activityLogs.length,
         Notifications: store.lineLogs.length,
+        AdminAccounts: store.admins.length,
+        SecurityAlerts: store.securityAlerts.length,
+        SummaryOverview: Math.max(0, (previewRows.SummaryOverview?.length || 1) - 1),
       },
-      previewRows: buildSpreadsheetRows({
-        members: store.members.map(sanitizeMember),
-        requests: store.requests,
-        satisfaction: store.satisfaction,
-        activityLogs: store.activityLogs,
-        lineLogs: store.lineLogs,
-      }),
+      previewRows,
     });
   });
 
@@ -1283,12 +1295,17 @@ export function createApiApp(): express.Express {
     }
 
     saveStore(store);
+    if (store.appsScriptUrl) {
+      void triggerSheetsSyncBackground();
+    }
     res.json({
       ok: true,
       status: getSheetsConfigStatus({
         spreadsheetId: store.spreadsheetId,
         linkedOwnerEmail: store.linkedOwnerEmail,
         lineOaId: store.lineOaId,
+        lastSheetsSyncAt: store.lastSheetsSyncAt,
+        lastSheetsSyncMode: store.lastSheetsSyncMode,
       }),
     });
   });
@@ -1355,19 +1372,15 @@ export function createApiApp(): express.Express {
     try {
       const result = await createNewGoogleSpreadsheet(
         clientGoogleToken,
-        {
-          members: store.members.map(sanitizeMember),
-          requests: store.requests,
-          satisfaction: store.satisfaction,
-          activityLogs: store.activityLogs,
-          lineLogs: store.lineLogs,
-        },
+        buildFullSheetsDataset(store),
         title,
         targetEmail
       );
       store.spreadsheetId = result.spreadsheetId;
       store.requests.forEach((r) => (r.syncedToSheets = true));
       store.satisfaction.forEach((s) => (s.syncedToSheets = true));
+      store.lastSheetsSyncAt = result.syncedAt || new Date().toISOString();
+      store.lastSheetsSyncMode = result.mode;
       appendActivityLog(store, {
         category: 'notification',
         actorRole: 'admin',
@@ -1406,13 +1419,7 @@ export function createApiApp(): express.Express {
 
     try {
       const result = await syncAllToGoogleSheets(
-        {
-          members: store.members.map(sanitizeMember),
-          requests: store.requests,
-          satisfaction: store.satisfaction,
-          activityLogs: store.activityLogs,
-          lineLogs: store.lineLogs,
-        },
+        { ...buildFullSheetsDataset(store), spreadsheetId: targetId },
         {
           clientBearerToken: clientGoogleToken,
           spreadsheetId: targetId,
@@ -1422,6 +1429,8 @@ export function createApiApp(): express.Express {
         if (targetId) store.spreadsheetId = targetId;
         store.requests.forEach((r) => (r.syncedToSheets = true));
         store.satisfaction.forEach((s) => (s.syncedToSheets = true));
+        store.lastSheetsSyncAt = result.syncedAt || new Date().toISOString();
+        store.lastSheetsSyncMode = result.mode;
         appendActivityLog(store, {
           category: 'notification',
           actorRole: 'admin',

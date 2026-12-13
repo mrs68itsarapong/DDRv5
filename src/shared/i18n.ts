@@ -180,8 +180,8 @@ export const HOME_TEXT: Record<
     kpiMemberValue: 'ลบไฟล์แนบอัตโนมัติ',
     kpiMemberDesc: 'เมื่อเจ้าหน้าที่เสร็จสิ้นรายการสมาชิก',
     kpiSheetsTitle: 'บันทึกลง Google Sheets',
-    kpiSheetsValue: 'ซิงค์ครบ 5 แท็บระบบ',
-    kpiSheetsDesc: 'สมาชิก คำร้อง ความพึงพอใจ ล็อก และ LINE',
+    kpiSheetsValue: 'ซิงค์ครบ 8 แท็บข้อมูลทั้งหมด',
+    kpiSheetsDesc: 'สมาชิก คำร้อง ประเมิน ล็อก LINE แอดมิน และสรุปผล',
     formsTitle: 'ดาวน์โหลดแบบฟอร์มราชการ (รพ.พิจิตร)',
     formsDesc:
       'กรุณาดาวน์โหลดเอกสาร กรอกข้อมูลและลงลายมือชื่อให้ครบถ้วน จากนั้นแนบไฟล์ PDF ในหน้ายื่นคำร้อง',
@@ -243,8 +243,8 @@ export const HOME_TEXT: Record<
     kpiMemberValue: 'Auto-Delete Files',
     kpiMemberDesc: 'Purged once admin completes member request',
     kpiSheetsTitle: 'Google Sheets Sync',
-    kpiSheetsValue: '5 Synced System Tabs',
-    kpiSheetsDesc: 'Members, Requests, Satisfaction, Logs & LINE',
+    kpiSheetsValue: '8 Synced Full-Data Tabs',
+    kpiSheetsDesc: 'Members, Requests, Ratings, Logs, LINE, Admins & Summary',
     formsTitle: 'Download Official Hospital Forms (PDF)',
     formsDesc:
       'Download, complete, and sign the official PDF forms below, then upload them in the Request tab.',

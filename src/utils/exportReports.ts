@@ -83,7 +83,16 @@ export async function exportFullWorkbookForGoogleSheets(
 ): Promise<void> {
   const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
-  const tabOrder = ['Members', 'Requests', 'Satisfaction', 'AuthAndSystemLogs', 'Notifications'];
+  const tabOrder = [
+    'Members',
+    'Requests',
+    'Satisfaction',
+    'AuthAndSystemLogs',
+    'Notifications',
+    'AdminAccounts',
+    'SecurityAlerts',
+    'SummaryOverview',
+  ];
 
   for (const tabName of tabOrder) {
     const rows = previewRows[tabName];

@@ -36,13 +36,19 @@ test('cryptoAuth creates, verifies, and revokes admin sessions cleanly', () => {
   assert.equal(getSession(session.token), null);
 });
 
-test('sheetsSync builds all 5 spreadsheet tabs and respects custom spreadsheetId', async () => {
-  const status = getSheetsConfigStatus({
-    spreadsheetId: '1SRQXaKWjCBAOktrv75P7Re7LzCov9ttCzDi0wkXLmFc',
+test('sheetsSync builds all 8 spreadsheet tabs and defaults to 1d5FfXmBj9c9aeH9d8FRK9mejbyQ8cyy-jEZ0aSLQht8', async () => {
+  const defaultStatus = getSheetsConfigStatus({
     linkedOwnerEmail: 'mrs68itsarapong.kee@kmpht.ac.th',
   });
-  assert.equal(status.spreadsheetId, '1SRQXaKWjCBAOktrv75P7Re7LzCov9ttCzDi0wkXLmFc');
+  assert.equal(defaultStatus.spreadsheetId, '1d5FfXmBj9c9aeH9d8FRK9mejbyQ8cyy-jEZ0aSLQht8');
+
+  const status = getSheetsConfigStatus({
+    spreadsheetId: '1d5FfXmBj9c9aeH9d8FRK9mejbyQ8cyy-jEZ0aSLQht8',
+    linkedOwnerEmail: 'mrs68itsarapong.kee@kmpht.ac.th',
+  });
+  assert.equal(status.spreadsheetId, '1d5FfXmBj9c9aeH9d8FRK9mejbyQ8cyy-jEZ0aSLQht8');
   assert.deepEqual(status.tabs, [...REQUIRED_TABS]);
+  assert.equal(REQUIRED_TABS.length, 8);
 
   const rows = buildSpreadsheetRows({
     members: [],
@@ -50,10 +56,16 @@ test('sheetsSync builds all 5 spreadsheet tabs and respects custom spreadsheetId
     satisfaction: [],
     activityLogs: [],
     lineLogs: [],
+    admins: [],
+    securityAlerts: [],
   });
   for (const tab of REQUIRED_TABS) {
     assert.ok(Array.isArray(rows[tab]));
-    assert.equal(rows[tab].length, 1); // Header row present
+    if (tab === 'SummaryOverview') {
+      assert.ok(rows[tab].length > 1);
+    } else {
+      assert.equal(rows[tab].length, 1); // Header row present
+    }
   }
 
   const offlineResult = await syncAllToGoogleSheets({
@@ -62,7 +74,10 @@ test('sheetsSync builds all 5 spreadsheet tabs and respects custom spreadsheetId
     satisfaction: [],
     activityLogs: [],
     lineLogs: [],
+    admins: [],
+    securityAlerts: [],
   });
+  assert.equal(offlineResult.spreadsheetId, '1d5FfXmBj9c9aeH9d8FRK9mejbyQ8cyy-jEZ0aSLQht8');
   assert.equal(offlineResult.mode, 'offline_queued');
   assert.equal(offlineResult.success, false);
 });

@@ -1,18 +1,23 @@
 import crypto from 'node:crypto';
 import {
+  computeDailySummary,
+  computeSatisfactionStats,
   countRequestAttachments,
   getCaseTypeOption,
   getSatisfactionEmoji,
+  maskNationalId,
   MEMBER_STATUS_LABELS,
   PHICHIT_HOSPITAL_INFO,
   REQUEST_STATUS_LABELS,
   TARGET_SPREADSHEET_ID,
 } from '../src/shared/medicalRules';
 import type {
+  AdminProfile,
   LineNotificationLog,
   MedicalRecordRequest,
   MemberProfile,
   SatisfactionRecord,
+  SecurityAlert,
   SystemActivityLog,
 } from '../src/shared/types';
 
@@ -24,6 +29,7 @@ export interface SheetsSyncResult {
   title?: string;
   message: string;
   syncedCounts?: Record<string, number>;
+  syncedAt?: string;
 }
 
 export interface LiveSpreadsheetInspection {
@@ -44,6 +50,9 @@ export const REQUIRED_TABS = [
   'Satisfaction',
   'AuthAndSystemLogs',
   'Notifications',
+  'AdminAccounts',
+  'SecurityAlerts',
+  'SummaryOverview',
 ] as const;
 
 let dynamicAppsScriptUrl = process.env.GOOGLE_APPS_SCRIPT_URL || '';
@@ -56,6 +65,8 @@ export function getSheetsConfigStatus(params?: {
   spreadsheetId?: string;
   linkedOwnerEmail?: string;
   lineOaId?: string;
+  lastSheetsSyncAt?: string;
+  lastSheetsSyncMode?: string;
 }) {
   const spreadsheetId =
     params?.spreadsheetId || process.env.GOOGLE_SHEETS_SPREADSHEET_ID || TARGET_SPREADSHEET_ID;
@@ -71,6 +82,8 @@ export function getSheetsConfigStatus(params?: {
     hasAppsScript,
     appsScriptConfigured: hasAppsScript,
     appsScriptUrl: activeAppsScriptUrl,
+    lastSheetsSyncAt: params?.lastSheetsSyncAt || null,
+    lastSheetsSyncMode: params?.lastSheetsSyncMode || null,
     tabs: [...REQUIRED_TABS],
   };
 }
@@ -128,12 +141,13 @@ async function ensureTabsAndWriteGoogleApi(
     const errText = await metaRes.text();
     if (metaRes.status === 403 || metaRes.status === 404) {
       throw new Error(
-        `บัญชี Google ที่ลงชื่อเข้าใช้ยังไม่มีสิทธิ์แก้ไขไฟล์สเปรดชีต ID ${spreadsheetId} (HTTP ${metaRes.status}) — กรุณาแชร์สิทธิ์แก้ไขให้บัญชี Google นี้ หรือกดปุ่ม "สร้างไฟล์ Google Sheet ใหม่" เพื่อซิงค์ลงบัญชีของคุณทันที`
+        `บัญชี Google ที่ลงชื่อเข้าใช้ยังไม่มีสิทธิ์แก้ไขไฟล์สเปรดชีต ID ${spreadsheetId} (HTTP ${metaRes.status}) — กรุณาแชร์สิทธิ์แก้ไขให้บัญชี Google นี้ หรือวางโค้ด Apps Script ลงในสเปรดชีตเป้าหมายแล้วบันทึก Web App URL`
       );
     }
     throw new Error(`Google Sheets API error (${metaRes.status}): ${errText.slice(0, 200)}`);
   }
   const meta = (await metaRes.json()) as {
+    properties?: { title?: string };
     sheets?: Array<{ properties?: { sheetId?: number; title?: string } }>;
   };
   const sheetIdMap = new Map<string, number>();
@@ -176,7 +190,7 @@ async function ensureTabsAndWriteGoogleApi(
 
   const syncedCounts: Record<string, number> = {};
   for (const [tabName, rows] of Object.entries(sheetsPayload)) {
-    const clearRange = encodeURIComponent(`${tabName}!A:Z`);
+    const clearRange = encodeURIComponent(`${tabName}!A:AZ`);
     await fetch(
       `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${clearRange}:clear`,
       {
@@ -203,21 +217,38 @@ async function ensureTabsAndWriteGoogleApi(
     syncedCounts[tabName] = Math.max(0, rows.length - 1);
   }
 
-  const boldRequests = Object.keys(sheetsPayload)
-    .map((tabName) => {
-      const sheetId = sheetIdMap.get(tabName);
-      if (typeof sheetId !== 'number') return null;
-      return {
+  const formatRequests = Object.keys(sheetsPayload).flatMap((tabName) => {
+    const sheetId = sheetIdMap.get(tabName);
+    if (typeof sheetId !== 'number') return [];
+    return [
+      {
         repeatCell: {
           range: { sheetId, startRowIndex: 0, endRowIndex: 1 },
-          cell: { userEnteredFormat: { textFormat: { bold: true } } },
-          fields: 'userEnteredFormat.textFormat.bold',
+          cell: {
+            userEnteredFormat: {
+              backgroundColor: { red: 0.106, green: 0.294, blue: 0.569 },
+              textFormat: {
+                bold: true,
+                foregroundColor: { red: 1, green: 1, blue: 1 },
+              },
+            },
+          },
+          fields: 'userEnteredFormat(backgroundColor,textFormat)',
         },
-      };
-    })
-    .filter(Boolean);
+      },
+      {
+        updateSheetProperties: {
+          properties: {
+            sheetId,
+            gridProperties: { frozenRowCount: 1 },
+          },
+          fields: 'gridProperties.frozenRowCount',
+        },
+      },
+    ];
+  });
 
-  if (boldRequests.length > 0) {
+  if (formatRequests.length > 0) {
     await fetch(
       `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`,
       {
@@ -226,7 +257,7 @@ async function ensureTabsAndWriteGoogleApi(
           Authorization: `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ requests: boldRequests }),
+        body: JSON.stringify({ requests: formatRequests }),
       }
     ).catch(() => {});
   }
@@ -236,8 +267,10 @@ async function ensureTabsAndWriteGoogleApi(
     mode: 'service_account',
     spreadsheetId,
     spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit`,
-    message: `บันทึกข้อมูลครบทั้ง ${REQUIRED_TABS.length} แท็บลง Google Sheets ID ${spreadsheetId} สำเร็จ`,
+    title: meta.properties?.title,
+    message: `บันทึกข้อมูลทั้งหมดครบ ${REQUIRED_TABS.length} แท็บลง Google Sheets ID ${spreadsheetId} สำเร็จ`,
     syncedCounts,
+    syncedAt: new Date().toISOString(),
   };
 }
 
@@ -247,9 +280,20 @@ export interface SheetsExportDataset {
   satisfaction: SatisfactionRecord[];
   activityLogs: SystemActivityLog[];
   lineLogs: LineNotificationLog[];
+  admins?: AdminProfile[];
+  securityAlerts?: SecurityAlert[];
+  spreadsheetId?: string;
 }
 
-export function buildSpreadsheetRows(data: SheetsExportDataset): Record<string, (string | number | boolean)[][]> {
+export function buildSpreadsheetRows(
+  data: SheetsExportDataset
+): Record<string, (string | number | boolean)[][]> {
+  const admins = data.admins || [];
+  const securityAlerts = data.securityAlerts || [];
+  const dailySummary = computeDailySummary(data.requests);
+  const satStats = computeSatisfactionStats(data.satisfaction);
+  const syncTimestamp = new Date().toISOString();
+
   return {
     Members: [
       [
@@ -262,6 +306,7 @@ export function buildSpreadsheetRows(data: SheetsExportDataset): Record<string, 
         'สถานะสมาชิก',
         'หมายเหตุสถานะ',
         'PDPA',
+        'จำนวนอุปกรณ์ที่จดจำ',
         'วันที่สมัคร',
       ],
       ...data.members.map((m) => [
@@ -274,12 +319,15 @@ export function buildSpreadsheetRows(data: SheetsExportDataset): Record<string, 
         MEMBER_STATUS_LABELS[m.memberStatus || 'active'] || 'ยืนยันสมาชิกแล้ว',
         m.statusNote || '-',
         m.pdpaAccepted ? 'ยินยอม' : 'ไม่ยินยอม',
+        Array.isArray(m.knownDevices) ? m.knownDevices.length : 0,
         m.createdAt,
       ]),
     ],
     Requests: [
       [
+        'RequestID',
         'รหัสคำขอ',
+        'MemberID',
         'ประเภทกรณี',
         'ผู้ยื่นคำขอ',
         'เลขบัตร (ปกปิด)',
@@ -291,19 +339,39 @@ export function buildSpreadsheetRows(data: SheetsExportDataset): Record<string, 
         'ระยะเวลา (วันทำการ)',
         'กำหนดแล้วเสร็จ',
         'ช่องทางรับเอกสาร',
+        'ที่อยู่จัดส่งไปรษณีย์',
+        'รหัสไปรษณีย์',
         'รับแทน/มอบอำนาจ',
         'สถานะปัจจุบัน',
-        'สถานะไฟล์แนบ (PDPA)',
-        'เลขพัสดุ/หมายเหตุ',
-        'วันที่ยื่น',
+        'รายการไฟล์แนบ & PDPA',
+        'วัน-เวลาลบไฟล์อัตโนมัติ (PDPA)',
+        'เลขพัสดุ / หมายเหตุเจ้าหน้าที่',
+        'วันที่ยื่นคำขอ',
+        'อัปเดตล่าสุด',
       ],
       ...data.requests.map((r) => {
-        const remainingCount = countRequestAttachments(r.attachments);
+        const remainingEntries = Object.entries(r.attachments || {}).filter(
+          ([, att]) => Boolean(att && att.name)
+        );
+        const attachmentNames = remainingEntries.map(([, att]) => att!.name).join(', ');
         const fileStatus = r.attachmentsDeletedAt
-          ? `ลบไฟล์อัตโนมัติแล้ว (${r.deletedAttachmentCount || 0} ไฟล์)`
-          : `คงเหลือ ${remainingCount} ไฟล์`;
+          ? `ลบไฟล์อัตโนมัติแล้ว (${r.deletedAttachmentCount || 0} ไฟล์${
+              r.deletedAttachmentNames?.length
+                ? `: ${r.deletedAttachmentNames.join(', ')}`
+                : ''
+            })`
+          : `คงเหลือ ${countRequestAttachments(r.attachments)} ไฟล์${
+              attachmentNames ? `: ${attachmentNames}` : ''
+            }`;
+        const proxySummary = r.isProxy
+          ? `มอบอำนาจ: ${r.proxyName || '-'}${
+              r.proxyRelationship ? ` (${r.proxyRelationship})` : ''
+            }${r.proxyNationalId ? ` [${maskNationalId(r.proxyNationalId)}]` : ''}`
+          : 'รับด้วยตัวเอง';
         return [
+          r.id,
           r.requestCode,
+          r.memberId || '-',
           getCaseTypeOption(r.caseType).label,
           r.applicantName,
           r.maskedNationalId,
@@ -315,17 +383,24 @@ export function buildSpreadsheetRows(data: SheetsExportDataset): Record<string, 
           r.businessDays,
           r.estimatedReadyDate,
           r.deliveryMethod === 'self' ? 'ติดต่อรับด้วยตัวเอง' : 'ส่งทางไปรษณีย์',
-          r.isProxy ? `มอบอำนาจ: ${r.proxyName || '-'}` : 'รับด้วยตัวเอง',
+          r.postalAddress || '-',
+          r.postalCode || '-',
+          proxySummary,
           REQUEST_STATUS_LABELS[r.status] || r.status,
           fileStatus,
-          r.trackingNumber || r.adminNote || '-',
+          r.attachmentsDeletedAt || '-',
+          r.trackingNumber
+            ? `${r.trackingNumber}${r.adminNote ? ` (${r.adminNote})` : ''}`
+            : r.adminNote || '-',
           r.createdAt,
+          r.updatedAt,
         ];
       }),
     ],
     Satisfaction: [
       [
         'ID',
+        'MemberID',
         'ผู้ประเมิน',
         'ความง่าย',
         'ความรวดเร็ว',
@@ -334,12 +409,13 @@ export function buildSpreadsheetRows(data: SheetsExportDataset): Record<string, 
         'คะแนนรวม (1-5)',
         'Emoji ความพึงพอใจ',
         'ข้อเสนอแนะ',
-        'วันที่',
+        'วันที่ประเมิน',
       ],
       ...data.satisfaction.map((s) => {
         const em = getSatisfactionEmoji(s.overall);
         return [
           s.id,
+          s.memberId || '-',
           s.respondentName,
           s.easeOfUse,
           s.speed,
@@ -378,6 +454,48 @@ export function buildSpreadsheetRows(data: SheetsExportDataset): Record<string, 
         n.deliveryMode,
       ]),
     ],
+    AdminAccounts: [
+      ['AdminID', 'Username', 'ชื่อ-นามสกุล', 'ตำแหน่ง', 'หน่วยงาน', 'อีเมล', 'เบอร์โทร', 'LINE ID', 'อัปเดตล่าสุด'],
+      ...admins.map((adm) => [
+        adm.id,
+        adm.username,
+        adm.fullName,
+        adm.roleTitle,
+        adm.department,
+        adm.email,
+        adm.phone,
+        adm.lineId,
+        adm.updatedAt,
+      ]),
+    ],
+    SecurityAlerts: [
+      ['AlertID', 'วัน-เวลา', 'UserID', 'บทบาท', 'ชื่อผู้ใช้/อีเมล', 'ประเภทแจ้งเตือน', 'อุปกรณ์', 'รายละเอียด', 'สถานะอ่าน'],
+      ...securityAlerts.map((al) => [
+        al.id,
+        al.timestamp,
+        al.userId,
+        al.roleType,
+        al.usernameOrEmail,
+        al.alertType,
+        al.deviceLabel,
+        al.message,
+        al.read ? 'อ่านแล้ว' : 'ยังไม่อ่าน',
+      ]),
+    ],
+    SummaryOverview: [
+      ['ตัวชี้วัดระบบ (Metric)', 'ค่าข้อมูล (Value)', 'รายละเอียดเพิ่มเติม', 'ซิงค์ล่าสุด'],
+      ['Target Spreadsheet ID', data.spreadsheetId || TARGET_SPREADSHEET_ID, 'Google Sheet เป้าหมายหลักของระบบ', syncTimestamp],
+      ['วันที่สรุปรายงาน (Asia/Bangkok)', dailySummary.date, 'สรุปรอบวันปัจจุบัน', syncTimestamp],
+      ['คำขอประวัติการรักษาทั้งหมด (All Time)', dailySummary.totalAllTime, `วันนี้ ${dailySummary.totalToday} คำขอ`, syncTimestamp],
+      ['ค่าธรรมเนียมรวมทั้งหมด (บาท)', dailySummary.revenueAllTimeBaht, `วันนี้ ${dailySummary.revenueTodayBaht} บาท`, syncTimestamp],
+      ['ช่องทางรับด้วยตัวเอง / ไปรษณีย์', `${dailySummary.byDelivery.self} / ${dailySummary.byDelivery.mail}`, 'Self Pickup vs Mail Delivery', syncTimestamp],
+      ['สมาชิกที่ลงทะเบียนทั้งหมด', data.members.length, 'ข้อมูลจากแท็บ Members', syncTimestamp],
+      ['คะแนนความพึงพอใจเฉลี่ย (1-5)', satStats.averageOverall, `จากผู้ประเมินทั้งหมด ${satStats.totalResponses} ราย`, syncTimestamp],
+      ['ผู้ดูแลระบบทั้งหมด', admins.length, 'ข้อมูลจากแท็บ AdminAccounts', syncTimestamp],
+      ['บันทึกกิจกรรมระบบ (Auth & Audit)', data.activityLogs.length, 'ข้อมูลจากแท็บ AuthAndSystemLogs', syncTimestamp],
+      ['ประวัติแจ้งเตือน LINE', data.lineLogs.length, 'ข้อมูลจากแท็บ Notifications', syncTimestamp],
+      ['แจ้งเตือนความปลอดภัย/อุปกรณ์', securityAlerts.length, 'ข้อมูลจากแท็บ SecurityAlerts', syncTimestamp],
+    ],
   };
 }
 
@@ -398,7 +516,7 @@ export async function inspectGoogleSpreadsheet(
     const errText = await res.text();
     if (res.status === 403 || res.status === 404) {
       throw new Error(
-        `ยังไม่มีสิทธิ์เข้าถึงสเปรดชีต ID ${spreadsheetId} (HTTP ${res.status}) กรุณาตรวจสอบว่าแชร์สิทธิ์ให้บัญชี Google นี้แล้ว หรือกด "สร้างไฟล์ Google Sheet ใหม่"`
+        `ยังไม่มีสิทธิ์เข้าถึงสเปรดชีต ID ${spreadsheetId} (HTTP ${res.status}) กรุณาตรวจสอบว่าแชร์สิทธิ์ให้บัญชี Google นี้แล้ว หรือใช้ Google Apps Script บนไฟล์เป้าหมาย`
       );
     }
     throw new Error(`ไม่สามารถอ่านข้อมูลสเปรดชีต (${res.status}): ${errText.slice(0, 200)}`);
@@ -467,7 +585,7 @@ export async function createNewGoogleSpreadsheet(
     throw new Error('Google Sheets API ไม่ได้ส่งกลับ Spreadsheet ID');
   }
 
-  const payload = buildSpreadsheetRows(data);
+  const payload = buildSpreadsheetRows({ ...data, spreadsheetId: created.spreadsheetId });
   const writeResult = await ensureTabsAndWriteGoogleApi(
     accessToken,
     created.spreadsheetId,
@@ -508,7 +626,7 @@ export async function createNewGoogleSpreadsheet(
       created.spreadsheetUrl ||
       `https://docs.google.com/spreadsheets/d/${created.spreadsheetId}/edit`,
     title: created.properties?.title || title,
-    message: `สร้างไฟล์ Google Sheet "${created.properties?.title || title}" (${created.spreadsheetId}) และบันทึกข้อมูลทั้ง ${REQUIRED_TABS.length} แท็บสำเร็จ${sharedNote}`,
+    message: `สร้างไฟล์ Google Sheet "${created.properties?.title || title}" (${created.spreadsheetId}) และบันทึกข้อมูลทั้งหมด ${REQUIRED_TABS.length} แท็บสำเร็จ${sharedNote}`,
   };
 }
 
@@ -518,7 +636,11 @@ export async function syncAllToGoogleSheets(
 ): Promise<SheetsSyncResult> {
   const spreadsheetId =
     options?.spreadsheetId || process.env.GOOGLE_SHEETS_SPREADSHEET_ID || TARGET_SPREADSHEET_ID;
-  const payload = buildSpreadsheetRows(data);
+  const payload = buildSpreadsheetRows({ ...data, spreadsheetId });
+  const counts: Record<string, number> = {};
+  for (const [tab, rows] of Object.entries(payload)) {
+    counts[tab] = Math.max(0, rows.length - 1);
+  }
 
   if (options?.clientBearerToken) {
     const result = await ensureTabsAndWriteGoogleApi(
@@ -545,6 +667,8 @@ export async function syncAllToGoogleSheets(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         spreadsheetId,
+        syncedAt: new Date().toISOString(),
+        tabs: [...REQUIRED_TABS],
         sheets: payload,
       }),
     });
@@ -556,14 +680,9 @@ export async function syncAllToGoogleSheets(
       mode: 'apps_script',
       spreadsheetId,
       spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit`,
-      message: `บันทึกข้อมูลผ่าน Google Apps Script ไปยัง Google Sheets ID ${spreadsheetId} สำเร็จ`,
-      syncedCounts: {
-        Members: data.members.length,
-        Requests: data.requests.length,
-        Satisfaction: data.satisfaction.length,
-        AuthAndSystemLogs: data.activityLogs.length,
-        Notifications: data.lineLogs.length,
-      },
+      message: `บันทึกข้อมูลทั้งหมดครบ ${REQUIRED_TABS.length} แท็บผ่าน Google Apps Script ไปยัง Google Sheets ID ${spreadsheetId} สำเร็จ`,
+      syncedCounts: counts,
+      syncedAt: new Date().toISOString(),
     };
   }
 
@@ -573,35 +692,64 @@ export async function syncAllToGoogleSheets(
     spreadsheetId,
     spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit`,
     message:
-      'กรุณากด "Sign in with Google" เพื่อรับสิทธิ์บันทึกข้อมูลลง Google Sheets ID ' +
-      spreadsheetId +
-      ' หรือดาวน์โหลดไฟล์ .xlsx เพื่อนำไปเปิดใน Google Sheets ได้ทันที',
-    syncedCounts: {
-      Members: data.members.length,
-      Requests: data.requests.length,
-      Satisfaction: data.satisfaction.length,
-      AuthAndSystemLogs: data.activityLogs.length,
-      Notifications: data.lineLogs.length,
-    },
+      'กรุณากด "Sign in with Google" (บัญชีที่มีสิทธิ์แก้ไขสเปรดชีต) หรือติดตั้งสคริปต์ Code.gs แล้ววาง Web App URL เพื่อบันทึกข้อมูลทั้งหมดลง Google Sheets ID ' +
+      spreadsheetId,
+    syncedCounts: counts,
   };
 }
 
 export function getAppsScriptTemplate(spreadsheetId = TARGET_SPREADSHEET_ID): string {
-  return `function doPost(e) {
-  var body = JSON.parse(e.postData.contents);
-  var ss = SpreadsheetApp.openById(body.spreadsheetId || "${spreadsheetId}");
-  var sheetsData = body.sheets || {};
-  Object.keys(sheetsData).forEach(function(tabName) {
-    var sheet = ss.getSheetByName(tabName) || ss.insertSheet(tabName);
-    var rows = sheetsData[tabName];
-    sheet.clearContents();
-    if (rows && rows.length > 0) {
-      sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
-      sheet.getRange(1, 1, 1, rows[0].length).setFontWeight("bold");
-    }
-  });
+  return `// Google Apps Script Web App สำหรับซิงค์ข้อมูลทั้งหมดลง Google Sheet โรงพยาบาลพิจิตร
+// Spreadsheet เป้าหมาย: https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit
+var DEFAULT_SPREADSHEET_ID = "${spreadsheetId}";
+
+function doGet() {
+  var ss = SpreadsheetApp.openById(DEFAULT_SPREADSHEET_ID);
   return ContentService
-    .createTextOutput(JSON.stringify({ ok: true, spreadsheetId: ss.getId() }))
+    .createTextOutput(JSON.stringify({
+      ok: true,
+      spreadsheetId: ss.getId(),
+      title: ss.getName(),
+      sheets: ss.getSheets().map(function(s) { return s.getName(); })
+    }))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    var ss = SpreadsheetApp.openById(body.spreadsheetId || DEFAULT_SPREADSHEET_ID);
+    var sheetsData = body.sheets || {};
+    var tabNames = Object.keys(sheetsData);
+
+    tabNames.forEach(function(tabName) {
+      var rows = sheetsData[tabName];
+      if (!rows || !rows.length) return;
+      var sheet = ss.getSheetByName(tabName) || ss.insertSheet(tabName);
+      sheet.clearContents();
+      var colCount = rows[0].length;
+      sheet.getRange(1, 1, rows.length, colCount).setValues(rows);
+      var headerRange = sheet.getRange(1, 1, 1, colCount);
+      headerRange.setFontWeight("bold");
+      headerRange.setBackground("#1b4b91");
+      headerRange.setFontColor("#ffffff");
+      sheet.setFrozenRows(1);
+      sheet.autoResizeColumns(1, colCount);
+    });
+
+    return ContentService
+      .createTextOutput(JSON.stringify({
+        ok: true,
+        spreadsheetId: ss.getId(),
+        spreadsheetUrl: ss.getUrl(),
+        syncedTabs: tabNames,
+        syncedAt: new Date().toISOString()
+      }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
 }`;
 }

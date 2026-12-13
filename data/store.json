@@ -958,6 +958,16 @@
   "lastAutoBackupDate": "2026-12-02",
   "activityLogs": [
     {
+      "id": "ACT-48E971CD",
+      "timestamp": "2026-12-13T13:23:51.634Z",
+      "category": "auth_login",
+      "actorRole": "admin",
+      "actorIdentifier": "admin01",
+      "email": "admin01@pch-records.local",
+      "summary": "ผู้ดูแลระบบ admin01 (พว.กัญญา พนม (หัวหน้างานเวชระเบียน)) เข้าสู่ระบบแบบด่วน",
+      "deviceLabel": "Google Chrome on Linux (1440x900)"
+    },
+    {
       "id": "ACT-4754AD9A",
       "timestamp": "2026-12-13T09:13:46.136Z",
       "category": "auth_login",
@@ -1179,5 +1189,5 @@
   ],
   "linkedOwnerEmail": "mrs68itsarapong.kee@kmpht.ac.th",
   "lineOaId": "@pch_medrecords",
-  "spreadsheetId": "1SRQXaKWjCBAOktrv75P7Re7LzCov9ttCzDi0wkXLmFc"
+  "spreadsheetId": "1d5FfXmBj9c9aeH9d8FRK9mejbyQ8cyy-jEZ0aSLQht8"
 }

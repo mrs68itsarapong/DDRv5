@@ -141,6 +141,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     appsScriptConfigured: boolean;
     appsScriptUrl?: string;
     appsScriptTemplate: string;
+    lastSheetsSyncAt?: string | null;
+    lastSheetsSyncMode?: string | null;
     previewCounts: Record<string, number>;
     previewRows?: Record<string, (string | number | boolean)[][]>;
   } | null>(null);
@@ -603,11 +605,14 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const buildRecordSummary = () => {
     const counts = sheetsStatus?.previewCounts || {};
     return [
-      { label: 'Members (ข้อมูลสมาชิก)', count: counts.Members ?? 0 },
-      { label: 'Requests (คำขอประวัติการรักษา)', count: counts.Requests ?? 0 },
+      { label: 'Members (ข้อมูลสมาชิกทั้งหมด)', count: counts.Members ?? 0 },
+      { label: 'Requests (คำขอประวัติการรักษาทั้งหมด)', count: counts.Requests ?? 0 },
       { label: 'Satisfaction (ผลความพึงพอใจ Emoji 1–5)', count: counts.Satisfaction ?? 0 },
       { label: 'AuthAndSystemLogs (เข้า-ออกระบบ & กิจกรรม)', count: counts.AuthAndSystemLogs ?? 0 },
-      { label: 'Notifications (ประวัติแจ้งเตือนตอบกลับ LINE)', count: counts.Notifications ?? 0 },
+      { label: 'Notifications (ประวัติแจ้งเตือน LINE)', count: counts.Notifications ?? 0 },
+      { label: 'AdminAccounts (บัญชีผู้ดูแลระบบ 6 บัญชี)', count: counts.AdminAccounts ?? 0 },
+      { label: 'SecurityAlerts (ประวัติแจ้งเตือนความปลอดภัย)', count: counts.SecurityAlerts ?? 0 },
+      { label: 'SummaryOverview (สรุปสถิติและภาพรวมระบบ)', count: counts.SummaryOverview ?? 0 },
     ];
   };
 
@@ -689,12 +694,21 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const requestConfirmSyncSheets = () => {
     setSheetsConfirmAction({
       type: 'sync',
-      title: 'ยืนยันการซิงค์และบันทึกข้อมูลลง Google Sheets (5 แท็บ)',
-      description: `ระบบจะบันทึกข้อมูลทั้ง 5 แท็บลงในสเปรดชีต ID: ${activeSpreadsheetId} (ผูกกับอีเมล ${linkedOwnerEmail})${
+      title: 'ยืนยันการซิงค์และบันทึกข้อมูลทั้งหมดลง Google Sheets (8 แท็บ)',
+      description: `ระบบจะบันทึกข้อมูลทั้งหมดครบ 8 แท็บลงในสเปรดชีต ID: ${activeSpreadsheetId} (ผูกกับอีเมล ${linkedOwnerEmail})${
         googleAccessToken ? ' ผ่านบัญชี Google ที่เชื่อมต่อ' : ''
       }`,
       spreadsheetId: activeSpreadsheetId,
-      tabs: ['Members', 'Requests', 'Satisfaction', 'AuthAndSystemLogs', 'Notifications'],
+      tabs: [
+        'Members',
+        'Requests',
+        'Satisfaction',
+        'AuthAndSystemLogs',
+        'Notifications',
+        'AdminAccounts',
+        'SecurityAlerts',
+        'SummaryOverview',
+      ],
       recordSummary: buildRecordSummary(),
       newSpreadsheetTitle: '',
     });
@@ -710,9 +724,18 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     setSheetsConfirmAction({
       type: 'create',
       title: 'ยืนยันการสร้างไฟล์ Google Sheet ใหม่และผูกกับอีเมล',
-      description: `ระบบจะสร้างไฟล์ Google Sheets ใหม่บน Google Drive พร้อมบันทึกครบทั้ง 5 แท็บ และแชร์สิทธิ์ให้ ${linkedOwnerEmail}`,
+      description: `ระบบจะสร้างไฟล์ Google Sheets ใหม่บน Google Drive พร้อมบันทึกข้อมูลทั้งหมดครบทั้ง 8 แท็บ และแชร์สิทธิ์ให้ ${linkedOwnerEmail}`,
       spreadsheetId: '(สร้างไฟล์ใหม่)',
-      tabs: ['Members', 'Requests', 'Satisfaction', 'AuthAndSystemLogs', 'Notifications'],
+      tabs: [
+        'Members',
+        'Requests',
+        'Satisfaction',
+        'AuthAndSystemLogs',
+        'Notifications',
+        'AdminAccounts',
+        'SecurityAlerts',
+        'SummaryOverview',
+      ],
       recordSummary: buildRecordSummary(),
       newSpreadsheetTitle: defaultTitle,
     });
@@ -739,7 +762,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       return;
     }
     await exportFullWorkbookForGoogleSheets(previewRows);
-    setCloudFeedback('ดาวน์โหลดไฟล์ .xlsx (5 แท็บพร้อมนำเข้า Google Sheets) เรียบร้อยแล้ว');
+    setCloudFeedback('ดาวน์โหลดไฟล์ .xlsx (8 แท็บข้อมูลทั้งหมดพร้อมนำเข้า Google Sheets) เรียบร้อยแล้ว');
   };
 
   const executeConfirmedSheetsAction = async () => {
@@ -816,6 +839,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         Authorization: `Bearer ${adminToken}`,
       },
       body: JSON.stringify({
+        spreadsheetId: activeSpreadsheetId,
         appsScriptUrl,
         linkedOwnerEmail,
         lineOaId,
@@ -824,7 +848,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     const data = (await res.json()) as { ok?: boolean; error?: string };
     setCloudFeedback(
       data.ok
-        ? 'บันทึกการตั้งค่าอีเมล Google Sheets, LINE OA และ Apps Script URL เรียบร้อยแล้ว'
+        ? 'บันทึกการตั้งค่า Spreadsheet ID, อีเมล, LINE OA และ Apps Script URL เรียบร้อยแล้ว'
         : data.error || 'บันทึกการตั้งค่าไม่สำเร็จ'
     );
     if (data.ok) {
@@ -1785,7 +1809,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 ) : (
                   <div className="space-y-2.5">
                     <p className="text-xs text-slate-600 dark:text-slate-300">
-                      ลงชื่อเข้าใช้ด้วยบัญชี Google ({linkedOwnerEmail}) เพื่อสร้างไฟล์ Google Sheet ใหม่บน Google Drive และบันทึกข้อมูลทั้ง 5 แท็บโดยตรง
+                      ลงชื่อเข้าใช้ด้วยบัญชี Google ({linkedOwnerEmail}) เพื่อสร้างไฟล์ Google Sheet ใหม่บน Google Drive และบันทึกข้อมูลทั้งหมดทั้ง 8 แท็บโดยตรง
                     </p>
                     <GoogleSignInButton
                       onClick={onGoogleSignIn}
@@ -1860,18 +1884,23 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-blue-600 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-900 hover:bg-blue-100 disabled:opacity-50 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-200"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
-                  <span>ดาวน์โหลด .xlsx (5 แท็บ)</span>
+                  <span>ดาวน์โหลด .xlsx (8 แท็บ)</span>
                 </button>
               </div>
             </div>
 
-            {/* 5-Tab Schema, Linked Email & LINE OA Config */}
+            {/* 8-Tab Schema, Linked Email & LINE OA Config */}
             <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 lg:col-span-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
                   <CheckCircle2 className="h-5 w-5 text-[#1b4b91] dark:text-blue-400" aria-hidden="true" />
-                  <span>โครงสร้างบันทึก Google Sheets (ครบทั้ง 5 แท็บ)</span>
+                  <span>โครงสร้างบันทึก Google Sheets (ครบทั้ง 8 แท็บ · ข้อมูลทั้งหมด)</span>
                 </h2>
+                {sheetsStatus?.lastSheetsSyncAt && (
+                  <span className="font-mono text-[11px] text-blue-700 dark:text-blue-300">
+                    ซิงค์ล่าสุด: {new Date(sheetsStatus.lastSheetsSyncAt).toLocaleTimeString('th-TH')}
+                  </span>
+                )}
               </div>
 
               {lastCreatedSheet && (
